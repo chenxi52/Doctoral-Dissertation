@@ -519,7 +519,7 @@ SfMamba 在状态空间骨干上评估：采用 VMamba-T（Tiny）与 VMamba-S�
 
 如表~\ref{tab:main_oh_visda}的 CNN 分组中，判别层去噪方法 UPA~\cite{UPA} 在 Office-Home 数据集上达到 73.0\% 的平均精度，超越 SHOT 基线 1.2 个百分点，并高于同期多数无源域适应基线（如 VDM-DA 的 71.4\%、D-MCD 的 72.2\% 与 CoWA-JMDS 的 72.5\%），在仅依赖邻居一致性去噪而不引入额外模型的条件下取得较优性能。相同的，UPA 在 Office 数据集上达到 89.9\% 的平均精度，显著超越 SHOT 基线 1.3 个百分点，与当前最优的 SFDA 方法 CoWA-JMDS 性能相当，表明 APS 模块在有限数据条件下仍能有效识别高质量伪标签。在更有挑战性的 DomainNet-126 数据集上，UPA 在表~\ref{tab:main_dn126}的 CNN 分组中的 7 个迁移任务上达到 68.0\% 的平均精度，超越 SHOT 基线 0.9 个百分点，并高于 AdaContrast~\cite{AdaContrast}的 67.8\%，在 126 类的大规模场景中展现出良好的类别泛化能力。
 
-\subsection{消融实验}
+\subsection{消融实验与可视化结果}
 
 \noindent\textbf{（1）逐步去噪的有效性}
 
@@ -765,7 +765,6 @@ SCS 策略通过 GradCAM 激活值精准识别背景 patch 并施加随机置换
     SCS & \textbf{71.2} & \textbf{84.5} & 81.7 & \textbf{79.0} & \textbf{89.3} \\
     \bottomrule
     \end{tabular}
-    % }
 \end{table}
 
 % 为进一步辨析 APS 样本筛选与 SCS 在状态空间骨干上的作用边界，我们设计了两者的正交消融实验，如表~\ref{tab:abl_filter}所示。该实验固定 Ch-VSS 模块为开启状态，在 Filter（APS 筛选）与 SCS 两个维度上作 2$\times$2 交叉配置，从而在相同骨干能力下分离出判别层去噪与序列层抑制各自的独立贡献及其交互效应。
@@ -841,6 +840,37 @@ SCS 策略通过 GradCAM 激活值精准识别背景 patch 并施加随机置换
 %     \bottomrule
 %     \end{tabular}}
 % \end{table}
+
+\noindent\textbf{（5）可视化结果}
+
+为观察本章迁移模型在目标域的特征结构，图~\ref{fig:upa_tsne_ap} 给出了 Office-Home 中 A$\rightarrow$P 任务适应前后的 t-SNE 分布。其中图~\ref{fig:btsne} 与图~\ref{fig:atsne} 以颜色区分源域与目标域特征，迁移前两域样本在部分区域存在分离，迁移后相应特征在投影空间中更为接近；图~\ref{fig:classatsne} 与图~\ref{fig:classbtsne} 进一步以颜色区分目标域类别，迁移前部分类别相互交叠，迁移后同类样本的聚集趋势与类间分离程度均有所改善。
+\begin{figure}[!htbp]
+  \centering
+  \subfigure[适应前]{
+  \includegraphics[width=0.2\textwidth]{papers/UPA/tsne_AP_source.pdf}
+  \label{fig:btsne}
+  }
+  \subfigure[适应后]{
+  \includegraphics[width=0.2\textwidth]{papers/UPA/tsne_AP_target.pdf}
+  \label{fig:atsne}
+  }
+  \subfigure[适应前]{
+  \includegraphics[width=0.2\textwidth]{papers/UPA/tsne_AP_class_source_box.pdf}
+  \label{fig:classatsne}
+  }
+  \subfigure[适应后]{
+  \includegraphics[width=0.2\textwidth]{papers/UPA/tsne_AP_class_target_box.pdf}
+  \label{fig:classbtsne}
+  }
+  \bicaption[fig:upa_tsne_ap]{}{UPA 在 Office-Home A$\rightarrow$P 任务上适应前后的特征分布}{Fig.}{Feature distributions before and after UPA adaptation on Office-Home A$\rightarrow$P}
+  \end{figure}
+
+进一步的，图~\ref{fig:viscase} 自上而下依次展示源域素描图像、目标域绘画图像以及 本章对目标图像生成的 Grad-CAM 热力图。在蝴蝶、狮子与斑马等样例中，高响应区域集中于目标对象本身而非背景区域，表明适应后的模型已将判别依据建立在与类别相关的视觉区域之上，而非继续依赖源域中特有的背景线索。
+\begin{figure}[!htbp]
+  \centering
+  \includegraphics[width=0.8\textwidth]{figures/sfmamba/viscase.png}
+  \bicaption[fig:viscase]{}{SfMamba 在目标域图像上的 Grad-CAM 可视化}{Fig.}{Grad-CAM visualizations of SfMamba on target-domain images}
+\end{figure}
 
 \FloatBarrier
 

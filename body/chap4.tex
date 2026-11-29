@@ -142,43 +142,14 @@ p_i(j) = \begin{cases} (p_{i,d}(j))^{1-\alpha_{\text{ens}}} \cdot (p_{i,\text{cl
 
 \subsection{实验结果对比}
 
-表~\ref{tab:panoptic_cmpf}给出了在ADE20K、Cityscapes与BDD100K三个数据集上的开放词汇全景分割结果。CMPF在所有数据集与骨干设置下均取得最优性能：在RN50$\times$64骨干下，全景分割指标较FC-CLIP有稳定的提升，在BDD100K上的差距相对更大。切换至ConvNeXt-L骨干后，三个数据集的全景分割指标进一步提升，说明跨模型先验融合策略的收益不依赖于特定骨干规模。
-图~\ref{fig:cmpf_moti}与图~\ref{fig:cmpf_bdd}分别给出了Cityscapes与BDD100K上的全景分割可视化对比。可视化结果印证了定量分析：相较于FC-CLIP，CMPF在未见类别（如Cityscapes中的“rider”、BDD100K中的“vegetation”与“street light”）上展现出更强的泛化能力，同时对小目标的检测精度与独立实例的识别准确度也有明显改善。
-
+本节依次在全景分割、语义分割与实例分割三类任务上检验 CMPF 的零样本性能，并以各任务的对比结果说明跨模型先验融合的有效范围。表~\ref{tab:panoptic_cmpf}列出了 ADE20K、Cityscapes 与 BDD100K 三个数据集上的开放词汇全景分割结果。CMPF 在所有数据集与骨干设置下均取得最优性能。在 RN50$\times$64 骨干下，其全景分割指标较 FC-CLIP 稳定提升，其中 BDD100K 上的差距相对更大。换用 ConvNeXt-L 骨干后，三个数据集的指标进一步提高，说明跨模型先验融合的收益并不依赖特定的骨干规模。
 \input{figures/cmpf/panoptic_v2.tex}
 
-\begin{figure}[!htbp]
-    \centering
-    \subfigure[]{
-    \includegraphics[width=1.\linewidth]{figures/cmpf/panop_city.png}
-    \label{fig:cmpf_moti}
-    }
-    \subfigure[]{
-    \includegraphics[width=1.\linewidth]{figures/cmpf/panop_bdd.png}
-    \label{fig:cmpf_bdd}
-    }
-    \bicaption[fig:cmpf_city_bdd]{}{Cityscapes与BDD100K数据集上全景分割结果可视化对比}{Fig.}{Qualitative comparison of panoptic segmentation results on Cityscapes and BDD100K}
-\end{figure}
-
-
-表~\ref{tab:semantic_cmpf}给出了四个语义分割基准上的结果。CMPF在所有数据集上均刷新了最优性能，无论采用RN50$\times$64还是ConvNeXt-L骨干均取得明显提升；值得注意的是，CMPF仅使用COCO Panoptic的133个类别训练，而同期方法SCAN~\cite{liu2024open}使用COCO Stuff的171个类别训练且仅支持语义分割，CMPF在更少训练类别与更广任务覆盖下仍实现了更优性能，体现了该方法在数据效率与泛化能力上的双重优势。如图~\ref{fig:cmpf_pc459}与图~\ref{fig:cmpf_a847}所示，相较于MaskCLIP与FC-CLIP，CMPF在保持结构完整性与上下文一致性方面表现更优，尤其在未见类别的分割边界上展现出更强的泛化能力，可视化结果与定量数据高度一致。
+全景分割同时评价类别判定与实例划分。语义分割不要求区分同类实例，可以单独检验像素级类别判定的泛化能力。表~\ref{tab:semantic_cmpf}列出了四个语义分割基准上的结果。CMPF 在所有数据集上均取得最优性能，RN50$\times$64 与 ConvNeXt-L 两种骨干下的提升都很明显。需要说明的是，CMPF 仅以 COCO Panoptic 的 133 个类别训练，而同期方法 SCAN~\cite{liu2024open} 使用 COCO Stuff 的 171 个类别训练，且只支持语义分割。CMPF 在训练类别更少、任务覆盖更广的条件下仍取得更优结果，说明其在数据效率与泛化能力上具有优势。
 
 \input{figures/cmpf/semantic_v2.tex}
 
-\begin{figure}[!htbp]
-    \centering
-    \includegraphics[width=0.95\textwidth]{figures/cmpf/sem_pc459.png}
-    \bicaption[fig:cmpf_pc459]{}{PC-459数据集上语义分割结果可视化对比}{Fig.}{Qualitative comparison of semantic segmentation on PC-459}
-\end{figure}
-
-\begin{figure}[!htbp]
-    \centering
-    \includegraphics[width=0.95\textwidth]{figures/cmpf/sem_a847.png}
-    \bicaption[fig:cmpf_a847]{}{A-847数据集上语义分割结果可视化对比}{Fig.}{Qualitative comparison of semantic segmentation on A-847}
-\end{figure}
-
-表~\ref{tab:instance_cmpf}给出了在LVIS v1.0数据集rare类别上的实例分割结果，CMPF（ConvNeXt-L）在该指标上高于RegionSpot~\cite{yang2024recognize}与Open-Vocabulary SAM~\cite{yuan2024open}等依赖额外box proposals与大规模外部数据集的方法。需要注意的是，两类对比方法的训练条件与本章方法并不相同：前者分别引入了额外的预检测器与更大规模的外部训练数据，因此该表所能支持的结论限于本章方法在更受限的训练条件下取得了当前最优的rare类别精度，而非方法本身的绝对优势；本章方法以端到端方式生成proposals，仅依赖COCO Panoptic训练，无需额外的预检测器或外部数据。
-
+语义分割结果说明 CMPF 的像素级类别判定在多个基准上一致地优于对比方法。实例分割进一步要求模型对每个目标给出独立的掩码，并在长尾类别上保持识别能力。表~\ref{tab:instance_cmpf}列出了 LVIS v1.0 数据集 rare 类别上的实例分割结果。CMPF（ConvNeXt-L）在该指标上高于 RegionSpot~\cite{yang2024recognize} 与 Open-Vocabulary SAM~\cite{yuan2024open}。这两类方法分别引入了额外的预检测器与更大规模的外部训练数据，训练条件与本章方法并不相同。因此，该表只能说明本章方法在更受限的训练条件下取得了当前最优的 rare 类别精度，不能直接据此断定方法本身的绝对优势。本章方法以端到端方式生成 proposals，仅依赖 COCO Panoptic 训练，无需额外的预检测器或外部数据。
 
 \input{figures/cmpf/instance_lvis.tex}
 
@@ -190,14 +161,13 @@ p_i(j) = \begin{cases} (p_{i,d}(j))^{1-\alpha_{\text{ens}}} \cdot (p_{i,\text{cl
 
 \input{figures/cmpf/unseen_table.tex}
 
-围绕未见类别这一开放词汇分割的核心场景，本节从可视化与定量两方面展开分析。PC-459数据集上“poster”、“board”、“pole”等未见类别的零样本语义分割效果优于对比方法（如图~\ref{fig:cmpf_unseen}所示），定性印证了Query Injector对掩码生成质量的提升；表~\ref{tab:unseen_cmpf}进一步从定量角度对比了CMPF在可见与未见类别上的分割表现，未见类别上取得提升的同时，可见类别上也保持竞争力，表明SAM空间先验的融合不仅强化了开放词汇泛化能力，也未损害对训练类别的判别精度。
-
-表~\ref{tab:recall_cmpf}从掩码质量角度报告了不同IoU阈值（0.5/0.75/0.9）下的召回率，CMPF在所有阈值上均显著优于FC-CLIP在未见类别上的掩码提议，验证了Query Injector对掩码生成质量的系统性提升。
+此外，围绕未见类别这一开放词汇分割的核心场景，本节从可视化与定量两方面展开分析，如图~\ref{fig:cmpf_unseen}所示， PC-459数据集上“poster”、“board”、“pole”等未见类别的零样本语义分割效果优于对比方法，定性印证了Query Injector对掩码生成质量的提升；表~\ref{tab:unseen_cmpf}进一步从定量角度对比了CMPF在可见与未见类别上的分割表现，未见类别上取得提升的同时，可见类别上也保持竞争力，表明SAM空间先验的融合不仅强化了开放词汇泛化能力，也未损害对训练类别的判别精度。
+表~\ref{tab:recall_cmpf}从定量的掩码质量角度报告了不同IoU阈值（0.5/0.75/0.9）下的召回率，CMPF在所有阈值上均显著优于FC-CLIP在未见类别上的掩码提议，验证了Query Injector对掩码生成质量的系统性提升。
 
 \input{figures/cmpf/recall_all.tex}
 
 \FloatBarrier
-\subsection{消融实验}
+\subsection{消融实验与可视化结果}
 
 \noindent\textbf{（1）多尺度双注入器和零样本掩码集成有效性}
 
@@ -205,16 +175,19 @@ p_i(j) = \begin{cases} (p_{i,d}(j))^{1-\alpha_{\text{ens}}} \cdot (p_{i,\text{cl
 
 \input{figures/cmpf/abl_method.tex}
 
-图~\ref{fig:abl_atten}给出了不同消融设置下的实例级注意力图对比。单独使用CLIP时，模型对未见类别的激活区域有限；引入Query Injector后，模型能够激活先前未识别的物体区域，尤其对未见类别效果显著；Feature Injector则进一步精炼了注意力的空间分布，使激活模式更加完整和一致。两个Injector在增强物体定位与空间一致性方面发挥着互补的协同作用。
-
 \begin{figure}[!htbp]
     \centering
-    \includegraphics[width=0.95\textwidth]{figures/cmpf/abl_atten2.png}
+    \includegraphics[width=0.9\textwidth]{figures/cmpf/abl_atten2.png}
     \bicaption[fig:abl_atten]{}{ADE20K数据集上实例级注意力图消融对比}{Fig.}{Instance-level attention map ablation comparison on ADE20K}
 \end{figure}
 
+图~\ref{fig:abl_atten}给出了不同消融设置下的实例级注意力图对比。单独使用CLIP时，模型对未见类别的激活区域有限；引入Query Injector后，模型能够激活先前未识别的物体区域，尤其对未见类别效果显著；Feature Injector则进一步精炼了注意力的空间分布，使激活模式更加完整和一致。两个Injector在增强物体定位与空间一致性方面发挥着互补的协同作用。
 
-\noindent\textbf{（2）SAM对掩码质量优化的影响}
+
+
+\FloatBarrier
+
+\noindent\textbf{（2）SAM相关参数对掩码质量优化的影响}
 
 表~\ref{tab:sam_cmpf} 对比了不同规模 SAM 骨干对 CMPF 性能的影响，该结果同时是训练阶段选型依据的来源。ViT-B 规模在所有数据集上均取得最佳或近最佳性能：其 Cityscapes 全景分割 PQ 达到 45.8\%，高于 ViT-L 与 ViT-H 的 44.2\%；语义分割上 PC-459 取得 18.5\%，亦优于其他三种配置。这一结果与前述设计依据相互印证——训练阶段需要的是实例可分性而非边界精细度，ViT-T 提供的边界较粗、实例连通性不足，ViT-L/ViT-H 虽然单点精度更高，但实例连通性有所下降，对全景分割的整体质量构成不利影响。ViT-B 规模因此在分割精度与实例连通性之间取得平衡，被确定为训练阶段的编码器配置。
 
@@ -254,6 +227,42 @@ p_i(j) = \begin{cases} (p_{i,d}(j))^{1-\alpha_{\text{ens}}} \cdot (p_{i,\text{cl
 
 引入SAM并没有引入额外的推理开销，表~\ref{tab:speed_cmpf}给出了CMPF与同类CLIP基方法的推理速度与参数量对比。CMPF与FC-CLIP和SCAN的推理速度相当，额外引入的参数量带来了明显的精度提升，体现了良好的精度—效率权衡。
 
+
+\noindent\textbf{（3）可视化结果}
+
+
+\begin{figure}[!htbp]
+    \centering
+    \subfigure[]{
+    \includegraphics[width=1.\linewidth]{figures/cmpf/panop_city.png}
+    \label{fig:cmpf_moti}
+    }
+    \subfigure[]{
+    \includegraphics[width=1.\linewidth]{figures/cmpf/panop_bdd.png}
+    \label{fig:cmpf_bdd}
+    }
+    \bicaption[fig:cmpf_city_bdd]{}{Cityscapes与BDD100K数据集上全景分割结果可视化对比}{Fig.}{Qualitative comparison of panoptic segmentation results on Cityscapes and BDD100K}
+\end{figure}
+图~\ref{fig:cmpf_moti} 与图~\ref{fig:cmpf_bdd} 给出了 Cityscapes 与 BDD100K 上的全景分割可视化对比。就 Cityscapes 而言，CMPF 在未参与训练的路侧类别“rider”上给出了完整且边界清晰的分割结果，而 FC-CLIP 将该区域漏检，暴露出固定词表模型面对训练词表外目标时的失效模式。就 BDD100K 而言，这一差异在车载视角下同样成立：CMPF 能够识别并分割“vegetation”与“street light”这两类未见的场景要素，而 FC-CLIP 将其完全遗漏。值得注意的是，两幅图中的差异不仅体现在类别判定上——CMPF 对行人与骑行者这类小尺寸目标同样给出了边界更为准确的分割，对相互独立的多个实例也能保持彼此分离，这与全景分割任务要求兼顾“stuff”与“thing”两类目标的定位精度相吻合。
+上述结果指向一类实际部署场景：城市道路与车载环视系统需要在训练阶段未出现的道路参与者和街道设施上给出可靠的实例级响应，而这类目标恰恰是固定词表模型最先失效的对象。CMPF 在不重新训练的前提下补足了这一能力，表明开放词汇分割可以承担起面向新类别持续扩展的感知需求。
+
+\begin{figure}[!htbp]
+    \centering
+    \includegraphics[width=0.95\textwidth]{figures/cmpf/sem_pc459.png}
+    \bicaption[fig:cmpf_pc459]{}{PC-459数据集上语义分割结果可视化对比}{Fig.}{Qualitative comparison of semantic segmentation on PC-459}
+\end{figure}
+
+\begin{figure}[!htbp]
+    \centering
+    \includegraphics[width=0.95\textwidth]{figures/cmpf/sem_a847.png}
+    \bicaption[fig:cmpf_a847]{}{A-847数据集上语义分割结果可视化对比}{Fig.}{Qualitative comparison of semantic segmentation on A-847}
+\end{figure}
+
+图~\ref{fig:cmpf_pc459} 与图~\ref{fig:cmpf_a847} 进一步在语义分割设定下作对比，选取的两幅场景分别来自 PC-459 与 A-847 数据集。二者共有的特点是背景高度复杂且包含大量与标注类别语义相近的干扰区域，因而对分割结果的完整性与边界精度构成考验。相较于 MaskCLIP 与 FC-CLIP，CMPF 的预测在区域内部保持了更好的结构一致性：轮廓破碎与类别泄漏现象明显减少，对细长结构（如杆状物、栏杆）的分割更为连贯。对照两图可以发现，CMPF 在未见类别上的优势并非来自对某一数据集的适配，其对结构完整性的保持与对未见类别的识别在两个数据集上同时成立。
+这一现象的实际意义在于，当标注体系无法穷举场景中的全部对象时，分割模型对未见类别的处理方式决定了系统的可用边界：固定词表模型只能将其归入语义相近的已知类别，掩盖了真实存在的目标；而具备开放词汇语义先验的模型则能够给出正确命名，从而为后续的决策提供可依据的语义标签。
+
+
+\FloatBarrier
 
 \section{本章小结}
 

@@ -504,24 +504,8 @@ $\theta_v\leftarrow\theta_t$蒸馏： 目标模型的分类输出更具判别性
 \end{table}
 
 
-\begin{figure}[!htbp]
-    \centering
-    \subfigure[源域模型(63.3\%)]{\includegraphics[width=0.23\linewidth]{papers/DAMF/tsne_source.pdf}
-    \label{fig:res_tsne_a}
-    }
-\vrule
-    \subfigure[ELPT(80.7\%)]{\includegraphics[width=0.23\linewidth]{papers/DAMF/tsne_ELPT.pdf}
-    \label{fig:res_tsne_elpt}}
-    \subfigure[MHPL(82.6\%)]{\includegraphics[width=0.23\linewidth]{papers/DAMF/tsne_MHPL.pdf}
-    \label{fig:res_tsne_mhpl}}
-    \subfigure[本章(86.6\%)]{\includegraphics[width=0.23\linewidth]{papers/DAMF/tsne_mine.pdf}
-    \label{fig:res_tsne_mine}}
-    \bicaption[fig:tsne_features]{}{不同采样策略下主动样本分布的t-SNE可视化}{Fig.}{t-SNE visualization of active samples under different strategies}
-\end{figure}
 
-图~\ref{fig:tsne_features}给出了Office数据集W$\rightarrow$A任务上目标特征在适应前后的t-SNE分布。适应前特征分布较为分散，类间边界模糊；适应后DAMF的特征聚类最为紧凑，且误分类样本（灰色三角形）显著少于ELPT和MHPL，验证了本章方法在域适应效果上的优越性。
-
-\subsection{消融实验}
+\subsection{消融实验与可视化结果}
 
 \noindent\textbf{（1）损失函数的影响}
 \begin{table}[!htbp]
@@ -589,7 +573,7 @@ $\theta_v\leftarrow\theta_t$蒸馏： 目标模型的分类输出更具判别性
      \includegraphics[width=0.5\linewidth]{papers/DAMF/our_active.pdf}
     }\hspace{0.01\linewidth}
     \subfigure{\includegraphics[width=0.23 \linewidth]{figures/chap4/indicator.png}}
-    \bicaption[fig:points]{}{目标样本点在表征空间中的 t-SNE 可视化}{Fig.}{t-SNE visualization of the target sample points in the representation spaces}
+    \bicaption[fig:points]{}{选择样本点在表征空间中的 t-SNE 可视化}{Fig.}{t-SNE visualization of the target sample points in the representation spaces}
 \end{figure}
 
 
@@ -652,7 +636,7 @@ $\theta_v\leftarrow\theta_t$蒸馏： 目标模型的分类输出更具判别性
 表~\ref{tab:clip_evolution}给出了ViL模型（CLIP）在适应过程中的性能演化。结果显示，CLIP在APT阶段（CUS-C-B32）已获得显著增益，表明主动标注样本对CLIP的类别prompt适配极具价值；进一步经ADL蒸馏后（DAMF-ViL），CLIP性能继续提升。然而DAMF-ViL仍低于完整DAMF，说明ViL模型与目标模型的协作能够实现1+1>2的协同效应。
 
 \begin{table}[!htbp]
-    \bicaption[tab:clip_evolution]{}{适应过程中CLIP的准确率演化}{Table}{CLIP accuracy evolution throughout adaptation}
+    \bicaption[tab:clip_evolution]{}{域迁移阶段中CLIP模型的准确率演化}{Table}{CLIP accuracy evolution throughout adaptation}
     \vspace{0.5em}\centering\wuhao
     % \resizebox{.9\textwidth}{!}{
     \begin{tabular}{lcccc}
@@ -667,6 +651,25 @@ $\theta_v\leftarrow\theta_t$蒸馏： 目标模型的分类输出更具判别性
     % }
 \end{table}
 
+\FloatBarrier
+\noindent\textbf{(5) 可视化结果}
+
+\begin{figure}[!htbp]
+    \centering
+    \subfigure[源域模型(63.3\%)]{\includegraphics[width=0.23\linewidth]{papers/DAMF/tsne_source.pdf}
+    \label{fig:res_tsne_a}
+    }
+\vrule
+    \subfigure[ELPT(80.7\%)]{\includegraphics[width=0.23\linewidth]{papers/DAMF/tsne_ELPT.pdf}
+    \label{fig:res_tsne_elpt}}
+    \subfigure[MHPL(82.6\%)]{\includegraphics[width=0.23\linewidth]{papers/DAMF/tsne_MHPL.pdf}
+    \label{fig:res_tsne_mhpl}}
+    \subfigure[本章(86.6\%)]{\includegraphics[width=0.23\linewidth]{papers/DAMF/tsne_mine.pdf}
+    \label{fig:res_tsne_mine}}
+    \bicaption[fig:tsne_features]{}{本章和其他模型对比的表征空间t-SNE可视化}{Fig.}{t-SNE visualization of active samples under different strategies}
+\end{figure}
+
+为了验证本章迁移模型最终对目标样本聚类和分类效果，图~\ref{fig:tsne_features}给出了在Office数据集W$\rightarrow$A任务上，模型适应前后的表征空间t-SNE分布。模型适应前（源域模型）特征分布较为分散，类间边界模糊；适应后本章模型的特征聚类最为紧凑，且误分类样本（灰色三角形）显著少于ELPT和MHPL，验证了本章方法在域适应效果上的优越性。
 
 % 表~\ref{tab:cost}对比了有无ViL模型情况下的训练与推理开销。DAMF在训练阶段仅增加0.002M可训练参数（prompt参数）和0.48 GB GPU显存（+8.8\%），额外计算量可忽略。闭集推理阶段ViL模型被完全丢弃，对推理速度无影响；开放集推理阶段虽然需要额外调用ViL模型进行未知类别检测，但相比基于聚类的开放集方法（如MHPL-O的2-类k-means聚类），DAMF无需任何预处理时间，反而实现了更高的推理吞吐（339.74 FPS vs 212.68 FPS）。
 
