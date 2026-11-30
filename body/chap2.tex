@@ -1,7 +1,7 @@
 % !Mode:: "TeX:UTF-8"
 
-\chapter[基于特征聚合与选择性扫描的无监督域迁移]{基于特征聚合与选择性扫描的无监督域迁移}[]
-\chaptermark{基于特征聚合与选择性扫描的无监督域迁移}
+\chapter[基于特征聚合与选择性扫描的无监督域迁移方法]{基于特征聚合与选择性扫描的\\无监督域迁移方法}[]
+\chaptermark{基于特征聚合与选择性扫描的无监督域迁移方法}
 
 \label{chap:2}
 
@@ -36,7 +36,7 @@
 \end{enumerate}
 
 
-\section{基于特征聚合的不确定性感知伪标签去噪方法}
+\section{基于特征聚合的伪标签去噪的迁移方法}
 
 \label{sec:chap2_upa}
 
@@ -86,9 +86,8 @@
 
 我们假设：在特征空间 $g(x_t)$ 中，那些易于聚类的样本因同一类别内存在相似特征而包含更高程度的域共享信息；相比之下，大量不确定样本则分布在聚类中心之间，这主要源于域间的分布偏移。受此启发，我们提出了一种新颖的伪标签去噪机制 APS，该机制通过近邻样本来迭代评估样本的不确定性：
 
-对所有目标样本的特征向量 $\ell_2$ 归一化后，计算两两余弦相似度构成相似度矩阵 $\mathbf{S}_t \in \mathbb{R}^{n_t \times n_t}$。对每个样本 $x_t$，取相似度最高的 $K$ 个样本（不含自身）作为其 K 近邻集合 $\mathcal{N}_t$。
-
-APS 通过邻居集合进行距离加权投票，估计样本 $x_t$ 的类别后验概率 $\hat{p}_t \in \mathbb{R}^C$：
+首先对所有目标样本的特征向量 $\ell_2$ 归一化后，计算两两余弦相似度构成相似度矩阵 $\mathbf{S}_t \in \mathbb{R}^{n_t \times n_t}$。对每个样本 $x_t$，取相似度最高的 $K$ 个样本（不含自身）作为其 K 近邻集合 $\mathcal{N}_t$。
+APS 然后通过邻居集合进行距离加权投票，估计样本 $x_t$ 的类别后验概率 $\hat{p}_t \in \mathbb{R}^C$：
 
 \begin{equation}
 \hat{p}_t = \frac{1}{K} \sum_{x_k \in \mathcal{N}_t} d\!\left(g(x_t), g(x_k)\right) e_{\hat{y}_k},
@@ -519,7 +518,7 @@ SfMamba 在状态空间骨干上评估：采用 VMamba-T（Tiny）与 VMamba-S�
 
 如表~\ref{tab:main_oh_visda}的 CNN 分组中，判别层去噪方法 UPA~\cite{UPA} 在 Office-Home 数据集上达到 73.0\% 的平均精度，超越 SHOT 基线 1.2 个百分点，并高于同期多数无源域适应基线（如 VDM-DA 的 71.4\%、D-MCD 的 72.2\% 与 CoWA-JMDS 的 72.5\%），在仅依赖邻居一致性去噪而不引入额外模型的条件下取得较优性能。相同的，UPA 在 Office 数据集上达到 89.9\% 的平均精度，显著超越 SHOT 基线 1.3 个百分点，与当前最优的 SFDA 方法 CoWA-JMDS 性能相当，表明 APS 模块在有限数据条件下仍能有效识别高质量伪标签。在更有挑战性的 DomainNet-126 数据集上，UPA 在表~\ref{tab:main_dn126}的 CNN 分组中的 7 个迁移任务上达到 68.0\% 的平均精度，超越 SHOT 基线 0.9 个百分点，并高于 AdaContrast~\cite{AdaContrast}的 67.8\%，在 126 类的大规模场景中展现出良好的类别泛化能力。
 
-\subsection{消融实验与可视化结果}
+\subsection{消融实验与性能可视化结果}
 
 \noindent\textbf{（1）逐步去噪的有效性}
 
@@ -638,27 +637,26 @@ UPA 对四个核心超参数——置信样本筛选比例 $\gamma_{\text{sel}}$
 
 \noindent\textbf{（3）表征稳定建模的有效性}
 
-
-\begin{table}[!htbp]
-    \bicaption[tab:ablation_modules]{}{Ch-VSS 与 SCS 模块消融实验}{Table}{Ablation of Ch-VSS and SCS}
-    \vspace{0.5em}\centering\wuhao
-    \begin{tabular}{ccccc}
-    \toprule
-    Method & Ch-VSS & SCS & Office-Home & VisDA-C \\
-    \midrule
-    Baseline$_{\text{S}}$ & -- & -- & 74.4 & 67.3 \\
-    Source-S                & -- & \checkmark & 75.3 & 65.6 \\
-    \midrule
-    Baseline$_{\text{T}}$ & -- & -- & 77.8 & 80.9 \\
-    w/ SCS                  & -- & \checkmark & 79.0 & 83.2 \\
-    w/ Ch-VSS               & \checkmark & -- & 81.2 & 85.4 \\
-    \textbf{SfMamba}        & \checkmark & \checkmark & \textbf{81.7} & \textbf{89.3} \\
-    \bottomrule
-    \end{tabular}
-\end{table}
-
 消融实验,如表~\ref{tab:ablation_modules}所示，验证了两个模块的互补性。对于目标域模型，Ch-VSS 块在 Office-Home 与 VisDA-C 上分别带来 +3.4\% 与 +4.5\% 的增益（Baseline$_{\text{T}}$ $\rightarrow$ $w/$ Ch-VSS），SCS 模块在两基准上分别带来 +1.2\% 与 +2.3\% 的增益（Baseline$_{\text{T}}$ $\rightarrow$ $w/$ SCS）；两模块联合后（$w/$ Ch-VSS $\rightarrow$ SfMamba）在 Office-Home 上带来 +0.5\% 的额外增益，而在 VisDA-C 上带来 +6.1\% 的额外增益，凸显 SCS 在极端域迁移下对序列捷径学习的抑制必要性。
 从源域到目标域的端到端增益同样显著：Baseline$_{\text{S}}$ 在 Office-Home 与 VisDA-C 上分别仅取得 +3.4\% 与 +13.6\% 的迁移增益，而完整 SfMamba 在两基准上分别获得 +6.4\% 与 +23.7\% 的迁移增益（均相对 Source-S 基线），验证了 Ch-VSS 与 SCS 在 SFDA 场景下的协同优势。
+
+\begin{table}[!htbp]
+  \bicaption[tab:ablation_modules]{}{Ch-VSS 与 SCS 模块消融实验}{Table}{Ablation of Ch-VSS and SCS}
+  \vspace{0.5em}\centering\wuhao
+  \begin{tabular}{ccccc}
+  \toprule
+  Method & Ch-VSS & SCS & Office-Home & VisDA-C \\
+  \midrule
+  Baseline$_{\text{S}}$ & -- & -- & 74.4 & 67.3 \\
+  Source-S                & -- & \checkmark & 75.3 & 65.6 \\
+  \midrule
+  Baseline$_{\text{T}}$ & -- & -- & 77.8 & 80.9 \\
+  w/ SCS                  & -- & \checkmark & 79.0 & 83.2 \\
+  w/ Ch-VSS               & \checkmark & -- & 81.2 & 85.4 \\
+  \textbf{SfMamba}        & \checkmark & \checkmark & \textbf{81.7} & \textbf{89.3} \\
+  \bottomrule
+  \end{tabular}
+\end{table}
 
 Grad-CAM 可视化（图~\ref{fig:sfmamba_gradcam}）进一步揭示了 Ch-VSS 与 SCS 的协同作用。在 VisDA-C S$\rightarrow$R 任务上，基线源模型仅能捕捉粗略目标区域；引入 Ch-VSS 后，模型即使在适应前也能更准确识别任务相关区域；完整适应后，SfMamba 的热力图显著聚焦于前景目标。然而当移除 SCS（$w/$ Ch-VSS）时，模型在部分样本上仍表现出不稳定的注意力分布——这表明 Mamba 的序列扫描过程在域迁移下会传播噪声上下文信号，而 SCS 通过打破虚假空间相关性稳定了隐藏状态的演化。
 % 图~\ref{fig:sfmamba_cases}的进一步在成功/失败案例上的对比显示，引入 Ch-VSS 一般会带来更聚焦前景目标的注意力图。成功案例中这种定位改进直接贡献于正确预测；失败案例中，模型虽正确关注目标区域，但当视觉相似类别在域迁移下产生重叠特征表征时仍可能误分类。此外，由于 Ch-VSS 通过通道级状态空间建模重塑特征空间，部分样本在适应后可能更接近竞争类别——尤其当细粒度判别性线索被削弱时。整体而言，剩余错误主要源于细粒度语义模糊而非空间注意力错误。
@@ -862,14 +860,14 @@ SCS 策略通过 GradCAM 激活值精准识别背景 patch 并施加随机置换
   \includegraphics[width=0.2\textwidth]{papers/UPA/tsne_AP_class_target_box.pdf}
   \label{fig:classbtsne}
   }
-  \bicaption[fig:upa_tsne_ap]{}{UPA 在 Office-Home A$\rightarrow$P 任务上适应前后的特征分布}{Fig.}{Feature distributions before and after UPA adaptation on Office-Home A$\rightarrow$P}
+  \bicaption[fig:upa_tsne_ap]{}{在 Office-Home A$\rightarrow$P 任务上适应前后的特征分布}{Fig.}{Feature distributions before and after adaptation on Office-Home A$\rightarrow$P}
   \end{figure}
 
-进一步的，图~\ref{fig:viscase} 自上而下依次展示源域素描图像、目标域绘画图像以及 本章对目标图像生成的 Grad-CAM 热力图。在蝴蝶、狮子与斑马等样例中，高响应区域集中于目标对象本身而非背景区域，表明适应后的模型已将判别依据建立在与类别相关的视觉区域之上，而非继续依赖源域中特有的背景线索。
+进一步的，图~\ref{fig:viscase} 自上而下依次展示DomainNet-126数据集的源域素描图像、目标域绘画图像以及对目标图像生成的 Grad-CAM 热力图。在蝴蝶、狮子与斑马等样例中，高响应区域集中于目标对象本身而非背景区域，表明适应后的模型已将判别依据建立在与类别相关的视觉区域之上，而非继续依赖源域中特有的背景线索。
 \begin{figure}[!htbp]
   \centering
   \includegraphics[width=0.8\textwidth]{figures/sfmamba/viscase.png}
-  \bicaption[fig:viscase]{}{SfMamba 在目标域图像上的 Grad-CAM 可视化}{Fig.}{Grad-CAM visualizations of SfMamba on target-domain images}
+  \bicaption[fig:viscase]{}{在目标域图像上的 Grad-CAM 可视化}{Fig.}{Grad-CAM visualizations on target-domain images}
 \end{figure}
 
 \FloatBarrier

@@ -1,7 +1,7 @@
 % !Mode:: "TeX:UTF-8"
 
-\chapter[基于多模态引导和样本挖掘的少监督域迁移]{基于多模态引导和样本挖掘的少监督域迁移}[]
-\chaptermark{基于多模态引导和样本挖掘的少监督域迁移}
+\chapter[基于多模态引导和样本挖掘的少监督域迁移方法]{基于多模态引导和样本挖掘的\\少监督域迁移方法}[]
+\chaptermark{基于多模态引导和样本挖掘的少监督域迁移方法}
 
 \label{chap:3}
 % 图表与公式编号按章重置并显示为 "章-序"（X-Y）格式，
@@ -11,7 +11,7 @@
 
 \section{引言}
 
-上一章围绕无监督模型迁移设定，本章进一步讨论在有限监督下如何提升模型迁移性能。
+上一章围绕无监督模型迁移设定，本章进一步讨论在有限少监督下如何提升模型迁移性能。
 少监督模型迁移涵盖半监督、少样本与主动等多种设定，其核心挑战在于：如何在极为有限的标注预算下最大化监督信号的信息量。本文所称信息最大化，指在给定的监督预算约束下，模型从可获得的监督信号中获取的信息量最大，即训练所得模型对目标域未知标注函数的逼近能力最强。当标注预算极为稀缺时，监督信号的构造面临双重约束：一方面需要在无标注数据中主动挖掘高价值样本，以最小的标注代价换取最大的监督信息增量；另一方面需要借助外部知识源拓展监督信号的覆盖范围与判别可靠性，并使其与任务驱动监督形成假设空间上的互补，最终在学习层面转化为目标模型的判别能力。视觉—语言模型凭借大规模图文对比预训练积累了丰富的开放语义判别能力，其预测不依赖源域分布，能够为稀缺标注场景下的跨域迁移提供与任务驱动监督互补的语义判断信号。然而，如何建立视觉—语言模型与源模型在信息驱动采样与双向深度协同层面的严谨理论框架，仍是一个尚未解决的关键问题。
 
 针对上述挑战，本章围绕稀缺监督条件下的信息最大化问题，沿样本筛选与跨模型协同两个角度协同推进。在样本筛选层面，借助信息驱动的主动采样机制在无标注目标域中挖掘高价值样本，以最小的标注代价换取最大的监督信息增量；在跨模型协同层面，借助视觉—语言模型的开放语义判别能力实现与源模型的双向深度协同，在避免视觉—语言模型丧失泛化能力的同时实现两类监督信号的互补融合。为建立理论指导，本章推导了少监督场景下的协作风险上界，揭示了双假设空间下的样本覆盖、视觉—语言模型的目标域风险与跨模型对齐损失三个关键因素的协同优化目标，为后续模块设计提供可量化的优化目标。实验在闭集与开放集两种设定下均取得当前最优性能，并展示了所提方法在训练效率与额外开销上的工程实用性。
@@ -344,7 +344,7 @@ $\theta_v\leftarrow\theta_t$蒸馏： 目标模型的分类输出更具判别性
 \begin{table}[!htbp]
     \bicaption[tab:closed_oh_visda]{}{闭集域适应在Office-Home与VisDA-C数据集上的准确率对比}{Table}{Closed-set accuracy on Office-Home and VisDA-C under 5\% budget}
     \vspace{0.5em}\centering\wuhao
-    \setlength{\tabcolsep}{1pt}
+    % \setlength{\tabcolsep}{1pt}
     \resizebox{\textwidth}{!}{
     \begin{tabular}{llccccccccccccccc}
     \toprule
@@ -383,7 +383,7 @@ $\theta_v\leftarrow\theta_t$蒸馏： 目标模型的分类输出更具判别性
 表~\ref{tab:closed_minidn} 给出了miniDomainNet数据集上的结果。DAMF在12个跨域任务上均取得最优性能，平均准确率达86.6\%，相较于先前的CLIP基SFDA方法MHPL+DIFO-C-B32提升5.5\%。这一显著的领先优势表明，miniDomainNet类别数较多（126类），类别判别难度更大，此时ViL模型的语义先验知识对目标模型的辅助价值更加突出。
 
 \begin{table}[!htbp]
-    \bicaption[tab:closed_minidn]{}{闭集域适应在miniDomainNet数据集上的准确率（\%）对比（标注预算5\%）}{Table}{Closed-set accuracy (\%) on miniDomainNet under 5\% budget}
+    \bicaption[tab:closed_minidn]{}{闭集域适应在miniDomainNet数据集上的准确率对比}{Table}{Closed-set accuracy (\%) on miniDomainNet under 5\% budget}
     \vspace{0.5em}\centering\wuhao
     \resizebox{\textwidth}{!}{
     \begin{tabular}{llcccccccccccccc}
@@ -505,7 +505,7 @@ $\theta_v\leftarrow\theta_t$蒸馏： 目标模型的分类输出更具判别性
 
 
 
-\subsection{消融实验与可视化结果}
+\subsection{消融实验与性能可视化结果}
 
 \noindent\textbf{（1）损失函数的影响}
 \begin{table}[!htbp]
@@ -670,6 +670,15 @@ $\theta_v\leftarrow\theta_t$蒸馏： 目标模型的分类输出更具判别性
 \end{figure}
 
 为了验证本章迁移模型最终对目标样本聚类和分类效果，图~\ref{fig:tsne_features}给出了在Office数据集W$\rightarrow$A任务上，模型适应前后的表征空间t-SNE分布。模型适应前（源域模型）特征分布较为分散，类间边界模糊；适应后本章模型的特征聚类最为紧凑，且误分类样本（灰色三角形）显著少于ELPT和MHPL，验证了本章方法在域适应效果上的优越性。
+
+\begin{figure}[!htbp]
+    \centering
+    \includegraphics[width=0.7\linewidth]{figures/viscase_dam.png}
+    \bicaption[fig:viscase_dam]{}{DAMF模型迁移前后在目标域图像上的 Grad-CAM 可视化}{Fig.}{Grad-CAM visualizations on target-domain images}
+\end{figure}
+
+图~\ref{fig:viscase_dam} 给出了Office—Home中艺术图域向简插画域迁移任务中， DAMF模型迁移前后在目标域图像上的注意力可视化，就倒数第二列样例而言，迁移前的高响应区域较为弥散，除目标主体外还覆盖了相当比例的背景像素，只能达到43.4\%准确率；迁移之后，响应明显向画面中心的目标对象收敛，背景区域的响应被显著抑制，准确率达到76.3\%。
+
 
 % 表~\ref{tab:cost}对比了有无ViL模型情况下的训练与推理开销。DAMF在训练阶段仅增加0.002M可训练参数（prompt参数）和0.48 GB GPU显存（+8.8\%），额外计算量可忽略。闭集推理阶段ViL模型被完全丢弃，对推理速度无影响；开放集推理阶段虽然需要额外调用ViL模型进行未知类别检测，但相比基于聚类的开放集方法（如MHPL-O的2-类k-means聚类），DAMF无需任何预处理时间，反而实现了更高的推理吞吐（339.74 FPS vs 212.68 FPS）。
 

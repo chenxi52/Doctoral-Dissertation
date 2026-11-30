@@ -1,7 +1,7 @@
 % !Mode:: "TeX:UTF-8"
 
-\chapter[基于多流语义对齐融合的开放类泛化]{基于多流语义对齐融合的开放类泛化}[]
-\chaptermark{基于多流语义对齐融合的开放类泛化}
+\chapter[基于多流语义对齐融合的开放类泛化方法]{基于多流语义对齐融合的开放类泛化方法}[]
+\chaptermark{基于多流语义对齐融合的开放类泛化方法}
 
 \label{chap:4}
 \thispagestyle{plain}
@@ -37,7 +37,7 @@
 \end{enumerate}
 
 
-\section{基于双流特征融合的开放词汇分割}
+\section{基于多流特征对齐融合的细粒度开放词汇泛化}
 
 \begin{figure}[!htbp]
     \centering
@@ -167,11 +167,11 @@ p_i(j) = \begin{cases} (p_{i,d}(j))^{1-\alpha_{\text{ens}}} \cdot (p_{i,\text{cl
 \input{figures/cmpf/recall_all.tex}
 
 \FloatBarrier
-\subsection{消融实验与可视化结果}
+\subsection{消融实验与性能可视化结果}
 
 \noindent\textbf{（1）多尺度双注入器和零样本掩码集成有效性}
 
-表~\ref{tab:ablation_cmpf}给出了CMPF三个核心组件的消融结果。单独使用SAM的proposals（Model 1）时，三个数据集上的性能说明SAM具有基础泛化能力但缺乏语义指导。在统一框架下逐步加入三个模块，指标持续提升：Query Injector引入细粒度空间查询后性能大幅改善，Feature Injector进一步精炼了语义—空间特征融合，OpenSeg Ensemble在推理阶段提供了互补增益。值得注意的是，仅依靠OpenSeg Ensemble的提升有限，说明SAM空间信息的深度融合——即两个Injector——是性能提升的主要驱动力。
+表~\ref{tab:ablation_cmpf}给出了CMPF三个核心组件的消融结果。单独使用SAM的proposals（Model 1）时，三个数据集上的性能说明SAM具有基础泛化能力但缺乏语义指导。在统一框架下逐步加入三个模块，指标持续提升：Query Injector引入细粒度空间查询后性能大幅改善，Feature Injector进一步精炼了语义—空间特征融合，OpenSeg Ensemble在推理阶段提供了互补增益。值得注意的是，仅依靠OpenSeg Ensemble的提升有限，说明两个Injector对SAM空间信息的深度融合是性能提升的主要驱动力。
 
 \input{figures/cmpf/abl_method.tex}
 
@@ -182,7 +182,6 @@ p_i(j) = \begin{cases} (p_{i,d}(j))^{1-\alpha_{\text{ens}}} \cdot (p_{i,\text{cl
 \end{figure}
 
 图~\ref{fig:abl_atten}给出了不同消融设置下的实例级注意力图对比。单独使用CLIP时，模型对未见类别的激活区域有限；引入Query Injector后，模型能够激活先前未识别的物体区域，尤其对未见类别效果显著；Feature Injector则进一步精炼了注意力的空间分布，使激活模式更加完整和一致。两个Injector在增强物体定位与空间一致性方面发挥着互补的协同作用。
-
 
 
 \FloatBarrier
@@ -230,6 +229,8 @@ p_i(j) = \begin{cases} (p_{i,d}(j))^{1-\alpha_{\text{ens}}} \cdot (p_{i,\text{cl
 
 \noindent\textbf{（3）可视化结果}
 
+图~\ref{fig:cmpf_moti} 与图~\ref{fig:cmpf_bdd} 给出了 Cityscapes 与 BDD100K 上的全景分割可视化对比。就 Cityscapes 而言，CMPF 在未参与训练的路侧类别“rider”上给出了完整且边界清晰的分割结果，而 FC-CLIP 将该区域漏检，暴露出固定词表模型面对训练词表外目标时的失效模式。就 BDD100K 而言，这一差异在车载视角下同样成立：CMPF 能够识别并分割“vegetation”与“street light”这两类未见的场景要素，而 FC-CLIP 将其完全遗漏。值得注意的是，两幅图中的差异不仅体现在类别判定上，CMPF 对行人与骑行者这类小尺寸目标同样给出了边界更为准确的分割，对相互独立的多个实例也能保持彼此分离，这与全景分割任务要求兼顾“stuff”与“thing”两类目标的定位精度相吻合。
+上述结果指向一类实际部署场景：城市道路与车载环视系统需要在训练阶段未出现的道路参与者和街道设施上给出可靠的实例级响应，而这类目标恰恰是固定词表模型最先失效的对象。CMPF 在不重新训练的前提下补足了这一能力，表明开放词汇分割可以承担起面向新类别持续扩展的感知需求。
 
 \begin{figure}[!htbp]
     \centering
@@ -243,8 +244,10 @@ p_i(j) = \begin{cases} (p_{i,d}(j))^{1-\alpha_{\text{ens}}} \cdot (p_{i,\text{cl
     }
     \bicaption[fig:cmpf_city_bdd]{}{Cityscapes与BDD100K数据集上全景分割结果可视化对比}{Fig.}{Qualitative comparison of panoptic segmentation results on Cityscapes and BDD100K}
 \end{figure}
-图~\ref{fig:cmpf_moti} 与图~\ref{fig:cmpf_bdd} 给出了 Cityscapes 与 BDD100K 上的全景分割可视化对比。就 Cityscapes 而言，CMPF 在未参与训练的路侧类别“rider”上给出了完整且边界清晰的分割结果，而 FC-CLIP 将该区域漏检，暴露出固定词表模型面对训练词表外目标时的失效模式。就 BDD100K 而言，这一差异在车载视角下同样成立：CMPF 能够识别并分割“vegetation”与“street light”这两类未见的场景要素，而 FC-CLIP 将其完全遗漏。值得注意的是，两幅图中的差异不仅体现在类别判定上——CMPF 对行人与骑行者这类小尺寸目标同样给出了边界更为准确的分割，对相互独立的多个实例也能保持彼此分离，这与全景分割任务要求兼顾“stuff”与“thing”两类目标的定位精度相吻合。
-上述结果指向一类实际部署场景：城市道路与车载环视系统需要在训练阶段未出现的道路参与者和街道设施上给出可靠的实例级响应，而这类目标恰恰是固定词表模型最先失效的对象。CMPF 在不重新训练的前提下补足了这一能力，表明开放词汇分割可以承担起面向新类别持续扩展的感知需求。
+
+
+图~\ref{fig:cmpf_pc459} 与图~\ref{fig:cmpf_a847} 进一步在语义分割设定下作对比，选取的两幅场景分别来自 PC-459 与 A-847 数据集。二者共有的特点是背景高度复杂且包含大量与标注类别语义相近的干扰区域，因而对分割结果的完整性与边界精度构成考验。相较于 MaskCLIP 与 FC-CLIP，CMPF 的预测在区域内部保持了更好的结构一致性：轮廓破碎与类别泄漏现象明显减少，对细长结构（如杆状物、栏杆）的分割更为连贯。对照两图可以发现，CMPF 在未见类别上的优势并非来自对某一数据集的适配，其对结构完整性的保持与对未见类别的识别在两个数据集上同时成立。
+这一现象的实际意义在于，当标注体系无法穷举场景中的全部对象时，分割模型对未见类别的处理方式决定了系统的可用边界：固定词表模型只能将其归入语义相近的已知类别，掩盖了真实存在的目标；而具备开放词汇语义先验的模型则能够给出正确命名，从而为后续的决策提供可依据的语义标签。
 
 \begin{figure}[!htbp]
     \centering
@@ -257,9 +260,6 @@ p_i(j) = \begin{cases} (p_{i,d}(j))^{1-\alpha_{\text{ens}}} \cdot (p_{i,\text{cl
     \includegraphics[width=0.95\textwidth]{figures/cmpf/sem_a847.png}
     \bicaption[fig:cmpf_a847]{}{A-847数据集上语义分割结果可视化对比}{Fig.}{Qualitative comparison of semantic segmentation on A-847}
 \end{figure}
-
-图~\ref{fig:cmpf_pc459} 与图~\ref{fig:cmpf_a847} 进一步在语义分割设定下作对比，选取的两幅场景分别来自 PC-459 与 A-847 数据集。二者共有的特点是背景高度复杂且包含大量与标注类别语义相近的干扰区域，因而对分割结果的完整性与边界精度构成考验。相较于 MaskCLIP 与 FC-CLIP，CMPF 的预测在区域内部保持了更好的结构一致性：轮廓破碎与类别泄漏现象明显减少，对细长结构（如杆状物、栏杆）的分割更为连贯。对照两图可以发现，CMPF 在未见类别上的优势并非来自对某一数据集的适配，其对结构完整性的保持与对未见类别的识别在两个数据集上同时成立。
-这一现象的实际意义在于，当标注体系无法穷举场景中的全部对象时，分割模型对未见类别的处理方式决定了系统的可用边界：固定词表模型只能将其归入语义相近的已知类别，掩盖了真实存在的目标；而具备开放词汇语义先验的模型则能够给出正确命名，从而为后续的决策提供可依据的语义标签。
 
 
 \FloatBarrier
