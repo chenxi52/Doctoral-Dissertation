@@ -614,7 +614,7 @@ SfMamba 在状态空间骨干上评估：采用 VMamba-T（Tiny）与 VMamba-S�
 表~\ref{table:ablation_iter}则分析了 APS 中迭代式不确定性估计的收敛轮次。实验表明，引入第二轮迭代后 VisDA-C 与 Office 数据集分别提升 1.5 与 0.4 个百分点；第三轮迭代则无进一步提升甚至略有下降。这说明两轮迭代足以让邻居投票结果收敛，过多的迭代反而可能引入累积误差。
 
 
-UPA 对四个核心超参数——置信样本筛选比例 $\gamma_{\text{sel}}$、对比温度 $\tau$、K 近邻数 $K$ 与损失权重 $\beta_{\text{CE}}$——在 $\pm 20\%$ 扰动范围内均保持稳定（如图~\ref{fig:param}）。具体而言：$\gamma_{\text{sel}}$ 在 0.5–0.9 范围内变化时，UPA 在 VisDA-C 与 Office 数据集上的精度波动不超过 1 个百分点，展现出良好的工程鲁棒性。$\tau$ 与 $K$ 的敏感性分析同样表明存在一个较宽的舒适区间，便于实际部署时调参。尽管 VisDA-C 数据集因域偏移更严重而对 $\gamma_{\text{sel}}$ 的选择更为敏感，UPA 在该数据集的默认参数设置下仍高于所有对比方法。
+UPA 对四个核心超参数：置信样本筛选比例 $\gamma_{\text{sel}}$、对比温度 $\tau$、K 近邻数 $K$ 与损失权重 $\beta_{\text{CE}}$，在 $\pm 20\%$ 扰动范围内均保持稳定（如图~\ref{fig:param}）。具体而言：$\gamma_{\text{sel}}$ 在 0.5–0.9 范围内变化时，UPA 在 VisDA-C 与 Office 数据集上的精度波动不超过 1 个百分点，展现出良好的工程鲁棒性。$\tau$ 与 $K$ 的敏感性分析同样表明存在一个较宽的舒适区间，便于实际部署时调参。尽管 VisDA-C 数据集因域偏移更严重而对 $\gamma_{\text{sel}}$ 的选择更为敏感，UPA 在该数据集的默认参数设置下仍高于所有对比方法。
 
 \begin{figure*}[!htbp]
   \centering
@@ -651,20 +651,20 @@ UPA 对四个核心超参数——置信样本筛选比例 $\gamma_{\text{sel}}$
   Source-S                & -- & \checkmark & 75.3 & 65.6 \\
   \midrule
   Baseline$_{\text{T}}$ & -- & -- & 77.8 & 80.9 \\
-  w/ SCS                  & -- & \checkmark & 79.0 & 83.2 \\
-  w/ Ch-VSS               & \checkmark & -- & 81.2 & 85.4 \\
+  使用 SCS                  & -- & \checkmark & 79.0 & 83.2 \\
+  使用 Ch-VSS               & \checkmark & -- & 81.2 & 85.4 \\
   \textbf{SfMamba}        & \checkmark & \checkmark & \textbf{81.7} & \textbf{89.3} \\
   \bottomrule
   \end{tabular}
 \end{table}
 
-Grad-CAM 可视化（图~\ref{fig:sfmamba_gradcam}）进一步揭示了 Ch-VSS 与 SCS 的协同作用。在 VisDA-C S$\rightarrow$R 任务上，基线源模型仅能捕捉粗略目标区域；引入 Ch-VSS 后，模型即使在适应前也能更准确识别任务相关区域；完整适应后，SfMamba 的热力图显著聚焦于前景目标。然而当移除 SCS（$w/$ Ch-VSS）时，模型在部分样本上仍表现出不稳定的注意力分布——这表明 Mamba 的序列扫描过程在域迁移下会传播噪声上下文信号，而 SCS 通过打破虚假空间相关性稳定了隐藏状态的演化。
+Grad-CAM 可视化（图~\ref{fig:sfmamba_gradcam}）进一步揭示了 Ch-VSS 与 SCS 的协同作用。在 VisDA-C S$\rightarrow$R 任务上，基线源模型仅能捕捉粗略目标区域；引入 Ch-VSS（Source-S） 后，模型即使在迁移前也能更准确识别任务相关区域；模型迁移后，SfMamba 的热力图显著聚焦于前景目标。然而当移除 SCS（仅使用 Ch-VSS）时，模型在部分样本上仍表现出不稳定的注意力分布，这表明 Mamba 的序列扫描过程在域迁移下会传播噪声上下文信号，而 SCS 通过打破虚假空间相关性稳定了隐藏状态的演化。
 % 图~\ref{fig:sfmamba_cases}的进一步在成功/失败案例上的对比显示，引入 Ch-VSS 一般会带来更聚焦前景目标的注意力图。成功案例中这种定位改进直接贡献于正确预测；失败案例中，模型虽正确关注目标区域，但当视觉相似类别在域迁移下产生重叠特征表征时仍可能误分类。此外，由于 Ch-VSS 通过通道级状态空间建模重塑特征空间，部分样本在适应后可能更接近竞争类别——尤其当细粒度判别性线索被削弱时。整体而言，剩余错误主要源于细粒度语义模糊而非空间注意力错误。
 
 \begin{figure}[!htbp]
     \centering
     \includegraphics[width=0.9\linewidth]{figures/sfmamba/abl_cam.png}
-    \bicaption[fig:sfmamba_gradcam]{}{SCS 模块在 Real 域上的 GradCAM 可视化对比}{Fig.}{GradCAM visualization comparison of the SCS module on the target Real domain of VisDA-C}
+    \bicaption[fig:sfmamba_gradcam]{}{ 在Real 域上模块的消融GradCAM 对比}{Fig.}{GradCAM visualization comparison of modules on the Real domain of VisDA-C}
 \end{figure}
 
 % \begin{figure}[!htbp]
@@ -702,7 +702,7 @@ Grad-CAM 可视化（图~\ref{fig:sfmamba_gradcam}）进一步揭示了 Ch-VSS �
 
 
 \begin{table}[!htbp]
-    \bicaption[tab:abl_backbone]{}{Ch-VSS 在四类骨干网络上对 Office-Home 源域 / 适应后精度的影响}{Table}{Effect of the Ch-VSS block on source-only and after-adaptation accuracy across four backbones on Office-Home.}
+    \bicaption[tab:abl_backbone]{}{Ch-VSS 在四类骨干网络上对Office-Home任务迁移前后精度的影响}{Table}{Effect of the Ch-VSS block on source-only and after-adaptation accuracy across four backbones on Office-Home.}
     \vspace{0.5em}\centering\wuhao
     \small
     \setlength{\tabcolsep}{1.5pt}
@@ -711,7 +711,7 @@ Grad-CAM 可视化（图~\ref{fig:sfmamba_gradcam}）进一步揭示了 Ch-VSS �
     \toprule
     骨干网络 & 参数量 (M) & Ch-VSS & A$\rightarrow$C & A$\rightarrow$P & A$\rightarrow$R & C$\rightarrow$A & C$\rightarrow$P & C$\rightarrow$R & P$\rightarrow$A & P$\rightarrow$C & P$\rightarrow$R & R$\rightarrow$A & R$\rightarrow$C & R$\rightarrow$P & Avg \\
     \midrule
-    \multicolumn{16}{c}{\textit{源域仅训练}} \\
+    \multicolumn{16}{c}{\textit{迁移前}} \\
     \midrule
     \multirow{2}{*}{Agent-DeiT-B} & \multirow{2}{*}{87} & $\times$ & 56.4 & 71.3 & 79.4 & 69.5 & 72.5 & 76.5 & 62.5 & 52.4 & 79.7 & 74.2 & 54.8 & 84.1 & 69.4 \\
                                    &                 & \checkmark  & 61.4 & 77.2 & 81.7 & 67.7 & 75.9 & 77.1 & 66.3 & 55.0 & 81.4 & 73.8 & 57.1 & 83.7 & 71.5 \\
@@ -725,7 +725,7 @@ Grad-CAM 可视化（图~\ref{fig:sfmamba_gradcam}）进一步揭示了 Ch-VSS �
     \multirow{2}{*}{Mamba-S}       & \multirow{2}{*}{50} & $\times$ & 62.2 & 77.7 & 83.4 & \textbf{75.2} & \textbf{80.2} & \textbf{82.0} & 71.2 & \underline{57.1} & 83.6 & \underline{78.3} & 61.4 & \underline{86.5} & 74.9 \\
                                    &                 & \checkmark  & \underline{62.9} & \textbf{79.5} & \textbf{84.7} & 74.4 & \textbf{80.2} & \underline{81.2} & \textbf{71.9} & 56.9 & \underline{84.4} & \textbf{78.4} & 61.9 & \textbf{86.6} & \textbf{75.3} \\
     \midrule
-    \multicolumn{16}{c}{\textit{适应后}} \\
+    \multicolumn{16}{c}{\textit{迁移后}} \\
     \midrule
     \multirow{2}{*}{Agent-DeiT-B} & \multirow{2}{*}{87} & $\times$ & 63.1 & 72.9 & 80.6 & 70.5 & 73.6 & 76.2 & 66.4 & 58.5 & 81.0 & 77.4 & 64.9 & 85.9 & 72.6 \\
                                    &                 & \checkmark  & 64.6 & 81.3 & 84.7 & 74.7 & 80.9 & 80.5 & 74.1 & 62.2 & \underline{85.2} & 78.5 & 66.8 & 88.6 & 76.8 \\
@@ -790,8 +790,7 @@ SCS 策略通过 GradCAM 激活值精准识别背景 patch 并施加随机置换
 % 该结果从反面验证了本章的核心论点：迁移不确定性的分层抑制需要判别层去噪与骨干级序列增强的协同，缺少任一层次都将导致性能损失；反之，在 Mamba 骨干上，仅有判别层去噪而不引入序列层抑制机制，同样无法达到最优性能。
 
 
-
-
+\FloatBarrier
 \noindent\textbf{（4）稳定表征建模超参影响}
 
 \begin{figure}[!htbp]
