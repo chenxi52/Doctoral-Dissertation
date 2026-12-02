@@ -51,8 +51,8 @@
 其中 $d(\cdot, \cdot)$ 为余弦相似度，$\mathbf{1}(\cdot)$ 为指示函数。经验上两轮迭代即可收敛，记最终伪标签为 $\hat{y}_t$。借鉴 IM 损失，对模型预测熵最小化来鼓励对单样本给出确定性预测，并且使用多样性正则化来防止预测集中于少数类别：
 \begin{equation}
 \mathcal{L}_{\text{IM}} = \mathcal{L}_{\text{ent}} + \mathcal{L}_{\text{div}}, \quad
-\mathcal{L}_{\text{ent}} = -\mathbb{E}_{x^t} \sum_c p_c(x^t) \log p_c(x^t), \quad
-\mathcal{L}_{\text{div}} = \sum_c \hat{p}_c \log \hat{p}_c,
+\mathcal{L}_{\text{ent}} = -\mathbb{E}_{x^t} \sum_{k=1}^C p_k(x^t) \log p_k(x^t), \quad
+\mathcal{L}_{\text{div}} = \sum_{k=1}^C \hat{p}_k \log \hat{p}_k,
 \label{eq:chap2_im}
 \end{equation}
 其中 $\hat{p} = \mathbb{E}_{x^t}[p(x^t)]$ 为平均预测分布。$\mathcal{L}_{\text{div}}$ 通过惩罚 $\hat{p}$ 偏离均匀分布 $1/C$ 来促进类别平衡。
@@ -266,7 +266,7 @@ SCS 在 patch 粒度上操作。沿用 VMamba 的 patch 嵌入向量设定，特
 
 为保证打乱操作不损害模型对前景语义的判别能力，引入 KL 散度一致性正则：
 \begin{equation}
-\mathcal{L}_{\text{KL}} = \mathbb{E}_{x^t \sim \mathcal{T}} D_{\text{KL}}\!\left(\theta_t(U) \,\|\, \theta_t(\tilde{U})\right),
+\mathcal{L}_{\text{KL}} = \mathbb{E}_{x^t \sim \mathcal{T}} {\text{KL}}\!\left(\theta_t(U) \,\|\, \theta_t(\tilde{U})\right),
 \label{eq:kl_loss}
 \end{equation}
 迫使模型在原始序列与打乱序列上的输出分布保持一致。这一约束使 SSM 的隐藏状态演化主要依赖鲁棒的前景特征，而非背景序列的顺序，从而抑制 SSM 序列建模独有的序列层迁移不确定性。
@@ -285,7 +285,7 @@ SCS 在 patch 粒度上操作。沿用 VMamba 的 patch 嵌入向量设定，特
 上述判别层去噪与骨干级序列增强在同一次参数更新中协同作用。为缓解伪标签噪声对 $\mathcal{L}_{\text{CE}}$ 与 $\mathcal{L}_{\text{KL}}$ 的负面影响，SfMamba 采用§\ref{sec:chap2_upa_denoising}的邻居一致性筛选策略作为子组件：对每个目标样本 $x^t$ 构建 K 近邻集合 $\mathcal{N}_t$ 并迭代估计精炼伪标签 $\hat{y}'$ 与置信度评分 $q_t$，按类别内排序选取前 $\gamma_{\text{sel}}\%$ 样本构成高置信子集 $\mathcal{T}_c$，仅在该子集上计算 $\mathcal{L}_{\text{CE}}$ 与 $\mathcal{L}_{\text{KL}}$：
 \begin{equation}
 \mathcal{L}_{\text{CE}} = -\mathbb{E}_{x^t \in \mathcal{T}_c} \sum_{c=1}^{C} \hat{y}_c \log p_c(x^t), \quad
-\mathcal{L}_{\text{KL}} = \mathbb{E}_{x^t \in \mathcal{T}_c} D_{\text{KL}}\!\left(\theta_t(U) \,\|\, \theta_t(\tilde{U})\right).
+\mathcal{L}_{\text{KL}} = \mathbb{E}_{x^t \in \mathcal{T}_c} {\text{KL}}\!\left(\theta_t(U) \,\|\, \theta_t(\tilde{U})\right).
 \label{eq:scs_loss_ch}
 \end{equation}
 
@@ -559,13 +559,13 @@ SfMamba 在状态空间骨干上评估：采用 VMamba-T（Tiny）与 VMamba-S�
     \midrule
     \multicolumn{5}{c}{\textit{基于CNN的方法}} \\
     \midrule
-    SHOT~\cite{liang2021source} & ResNet-50/101 & -- & 71.8 & 82.9 \\
-    w/ APS    & ResNet-50/101 & \checkmark & 72.7 & 84.2 \\
+    Baseline & ResNet-50/101 & -- & 71.8 & 82.9 \\
+    $w/$ APS    & ResNet-50/101 & \checkmark & 72.7 & 84.2 \\
     \midrule
     \multicolumn{5}{c}{\textit{基于Mamba的方法}} \\
     \midrule
-    SHOT~\cite{liang2021source} & VMamba-S & --& 80.3 & 79.9 \\
-    w/ APS  & VMamba-S & \checkmark  & 81.2 & 85.4 \\
+    Baseline& VMamba-S & --& 80.3 & 79.9 \\
+    $w/$ APS  & VMamba-S & \checkmark  & 81.2 & 85.4 \\
     \bottomrule
     \end{tabular}
 \end{table}
@@ -637,22 +637,26 @@ UPA 对四个核心超参数：置信样本筛选比例 $\gamma_{\text{sel}}$、
 
 \noindent\textbf{（3）表征稳定建模的有效性}
 
-消融实验,如表~\ref{tab:ablation_modules}所示，验证了两个模块的互补性。对于目标域模型，Ch-VSS 块在 Office-Home 与 VisDA-C 上分别带来 +3.4\% 与 +4.5\% 的增益（Baseline$_{\text{T}}$ $\rightarrow$ $w/$ Ch-VSS），SCS 模块在两基准上分别带来 +1.2\% 与 +2.3\% 的增益（Baseline$_{\text{T}}$ $\rightarrow$ $w/$ SCS）；两模块联合后（$w/$ Ch-VSS $\rightarrow$ SfMamba）在 Office-Home 上带来 +0.5\% 的额外增益，而在 VisDA-C 上带来 +6.1\% 的额外增益，凸显 SCS 在极端域迁移下对序列捷径学习的抑制必要性。
+消融实验,如表~\ref{tab:ablation_modules}所示，验证了两个模块的互补性。对于目标域模型，Ch-VSS 块在 Office-Home 与 VisDA-C 上分别带来 +3.4\% 与 +4.5\% 的增益（Baseline$_{\text{T}}$ $\rightarrow$ $w/$ Ch-VSS），SCS 模块在两基准上分别带来 +1.2\% 与 +2.3\% 的增益（Baseline$_{\text{T}}$ $\rightarrow$ $w/$ SCS）；两模块联合后（$w/$ Ch-VSS $\rightarrow$ SfMamba）在 Office-Home 上带来 +0.5\% 的额外增益，而在 VisDA-C 上带来 +3.9\% 的额外增益，凸显 SCS 在极端域迁移下对序列捷径学习的抑制必要性。
 从源域到目标域的端到端增益同样显著：Baseline$_{\text{S}}$ 在 Office-Home 与 VisDA-C 上分别仅取得 +3.4\% 与 +13.6\% 的迁移增益，而完整 SfMamba 在两基准上分别获得 +6.4\% 与 +23.7\% 的迁移增益（均相对 Source-S 基线），验证了 Ch-VSS 与 SCS 在 SFDA 场景下的协同优势。
 
 \begin{table}[!htbp]
-  \bicaption[tab:ablation_modules]{}{Ch-VSS 与 SCS 模块消融实验}{Table}{Ablation of Ch-VSS and SCS}
+  \bicaption[tab:ablation_modules]{}{Ch-VSS 与 SCS 模块消融实验}{Table}{Ablation of results with ($w/$) Ch-VSS and SCS}
   \vspace{0.5em}\centering\wuhao
   \begin{tabular}{ccccc}
   \toprule
   Method & Ch-VSS & SCS & Office-Home & VisDA-C \\
   \midrule
+  \multicolumn{5}{c}{\textit{迁移前}}\\
+  \midrule
   Baseline$_{\text{S}}$ & -- & -- & 74.4 & 67.3 \\
-  Source-S                & -- & \checkmark & 75.3 & 65.6 \\
+  Source-S                & \checkmark & -- & 75.3 & 65.6 \\
+  \midrule
+  \multicolumn{5}{c}{\textit{迁移后}}\\
   \midrule
   Baseline$_{\text{T}}$ & -- & -- & 77.8 & 80.9 \\
-  使用 SCS                  & -- & \checkmark & 79.0 & 83.2 \\
-  使用 Ch-VSS               & \checkmark & -- & 81.2 & 85.4 \\
+  $w/$ SCS                  & -- & \checkmark & 79.0 & 83.2 \\
+  $w/$ Ch-VSS               & \checkmark & -- & 81.2 & 85.4 \\
   \textbf{SfMamba}        & \checkmark & \checkmark & \textbf{81.7} & \textbf{89.3} \\
   \bottomrule
   \end{tabular}
