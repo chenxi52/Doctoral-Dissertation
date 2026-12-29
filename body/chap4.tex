@@ -13,7 +13,7 @@
 
 现有跨类泛化方法在多流语义对齐与空间定位两个层面均存在不足。在多流语义对齐层面，现有方法主要分为两阶段与单阶段两种范式：两阶段方法~\cite{liang2023open,ding2022decoupling,xu2022simple} 通常先由额外的分割模型生成类别无关的掩码提议，再借助 ViL 模型对其进行分类，该范式存在两方面局限——掩码提议与分类过程分离导致两者所依赖的特征不对齐，且类别无关的掩码生成过程效率较低、对未见类别的掩码质量不佳；单阶段方法如 FC-CLIP~\cite{yu2023convolutions} 以 CLIP 的图像编码器为骨干端到端生成掩码提议，虽然简化了流程并缓解了提议过拟合，但其掩码质量仍受限于 CLIP 本身在像素级对齐方面的固有局限。在空间定位层面，上述方案均难以在统一解码框架内充分利用 SAM 的高质量掩码先验，致使对长尾与未见类别的细粒度识别能力受限。
 
-上述缺陷在图~\ref{fig:cmpf_motivation} 中得到了直观体现：左图为 PC-459~\cite{mottaghi2014role} 数据集上现有 SOTA 方法 FC-CLIP 在已见与未见类别上的分割结果对比，FC-CLIP 在未见类别上的分割质量显著弱于已见类别，反映了基于 CLIP 的开放词汇分割方法对未见类别的实质性短板；右图为 CMPF 与 MaskCLIP~\cite{ding2023open}、FC-CLIP 在未见类别上的平均召回率 AR与平均交并比mIoU定量对比，进一步表明现有 CLIP 基方法在未见类别上的识别能力存在系统性不足。尽管近期工作通过类别无关掩码学习~\cite{liang2023open,dou2022learning} 与教师—学生自训练~\cite{xu2023learning} 等策略尝试缓解该问题，但均未能从根本上解决基于统一解码框架的多流语义对齐与空间定位深度融合这一核心难题。
+上述缺陷在图~\ref{fig:cmpf_motivation} 中得到了直观体现：左图为 PC-459~\cite{mottaghi2014role} 数据集上现有 SOTA 方法 FC-CLIP 在已见与未见类别上的分割结果对比，FC-CLIP 在未见类别上的分割质量显著弱于已见类别，反映了基于 CLIP 的开放词汇分割方法对未见类别的实质性短板；右图为 CMPF 与 MaskCLIP~\cite{maskclip}、FC-CLIP 在未见类别上的平均召回率 AR与平均交并比mIoU定量对比，进一步表明现有 CLIP 基方法在未见类别上的识别能力存在系统性不足。尽管近期工作通过类别无关掩码学习~\cite{liang2023open,dou2022learning} 与教师—学生自训练~\cite{xu2023learning} 等策略尝试缓解该问题，但均未能从根本上解决基于统一解码框架的多流语义对齐与空间定位深度融合这一核心难题。
 
 \begin{figure}[!htbp]
     \centering
@@ -155,7 +155,7 @@ p_i(j) = \begin{cases} (p_{i,d}(j))^{1-\alpha_{\text{ens}}} \cdot (p_{i,\text{cl
 
 \begin{figure}[!htbp]
     \centering
-    \includegraphics[width=0.95\textwidth]{figures/cmpf/Com_unseen.png}
+    \includegraphics[width=0.95\textwidth]{figures/cmpf/Com_unseen.jpg}
     \bicaption[fig:cmpf_unseen]{}{PC-459数据集上未见类别零样本语义分割结果可视化}{Fig.}{Zero-shot semantic segmentation on unseen classes of PC-459}
 \end{figure}
 
@@ -177,7 +177,7 @@ p_i(j) = \begin{cases} (p_{i,d}(j))^{1-\alpha_{\text{ens}}} \cdot (p_{i,\text{cl
 
 \begin{figure}[!htbp]
     \centering
-    \includegraphics[width=0.9\textwidth]{figures/cmpf/abl_atten2.png}
+    \includegraphics[width=0.9\textwidth]{figures/cmpf/abl_atten2.jpg}
     \bicaption[fig:abl_atten]{}{ADE20K数据集上实例级注意力图消融对比}{Fig.}{Instance-level attention map ablation comparison on ADE20K}
 \end{figure}
 
@@ -194,7 +194,7 @@ p_i(j) = \begin{cases} (p_{i,d}(j))^{1-\alpha_{\text{ens}}} \cdot (p_{i,\text{cl
 
 \begin{figure}[!htbp]
     \centering
-    \includegraphics[width=0.65\textwidth]{figures/cmpf/sam_variants.png}
+    \includegraphics[width=0.75\textwidth]{figures/cmpf/sam_variants.png}
     \bicaption[fig:sam_variants]{}{不同SAM编码器在PC-459数据集上的特征嵌入k-means聚类可视化}{Fig.}{K-means clustering visualization of SAM encoder feature embeddings on PC-459}
 \end{figure}
 
@@ -235,11 +235,11 @@ p_i(j) = \begin{cases} (p_{i,d}(j))^{1-\alpha_{\text{ens}}} \cdot (p_{i,\text{cl
 \begin{figure}[!htbp]
     \centering
     \subfigure[]{
-    \includegraphics[width=1.\linewidth]{figures/cmpf/panop_city.png}
+    \includegraphics[width=1.\linewidth]{figures/cmpf/panop_city.jpg}
     \label{fig:cmpf_moti}
     }
     \subfigure[]{
-    \includegraphics[width=1.\linewidth]{figures/cmpf/panop_bdd.png}
+    \includegraphics[width=1.\linewidth]{figures/cmpf/panop_bdd.jpg}
     \label{fig:cmpf_bdd}
     }
     \bicaption[fig:cmpf_city_bdd]{}{Cityscapes与BDD100K数据集上全景分割结果可视化对比}{Fig.}{Qualitative comparison of panoptic segmentation results on Cityscapes and BDD100K}
@@ -251,13 +251,13 @@ p_i(j) = \begin{cases} (p_{i,d}(j))^{1-\alpha_{\text{ens}}} \cdot (p_{i,\text{cl
 
 \begin{figure}[!htbp]
     \centering
-    \includegraphics[width=0.95\textwidth]{figures/cmpf/sem_pc459.png}
+    \includegraphics[width=0.95\textwidth]{figures/cmpf/sem_pc459.jpg}
     \bicaption[fig:cmpf_pc459]{}{PC-459数据集上语义分割结果可视化对比}{Fig.}{Qualitative comparison of semantic segmentation on PC-459}
 \end{figure}
 
 \begin{figure}[!htbp]
     \centering
-    \includegraphics[width=0.95\textwidth]{figures/cmpf/sem_a847.png}
+    \includegraphics[width=0.95\textwidth]{figures/cmpf/sem_a847.jpg}
     \bicaption[fig:cmpf_a847]{}{A-847数据集上语义分割结果可视化对比}{Fig.}{Qualitative comparison of semantic segmentation on A-847}
 \end{figure}
 

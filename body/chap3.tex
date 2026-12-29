@@ -11,10 +11,14 @@
 
 \section{引言}
 
-上一章围绕无监督模型迁移设定，本章进一步讨论在有限少监督下如何提升模型迁移性能。
-少监督模型迁移涵盖半监督、少样本与主动等多种设定，其核心挑战在于：如何在极为有限的标注预算下最大化监督信号的信息量。本文所称信息最大化，指在给定的监督预算约束下，模型从可获得的监督信号中获取的信息量最大，即训练所得模型对目标域未知标注函数的逼近能力最强。当标注预算极为稀缺时，监督信号的构造面临双重约束：一方面需要在无标注数据中主动挖掘高价值样本，以最小的标注代价换取最大的监督信息增量；另一方面需要借助外部知识源拓展监督信号的覆盖范围与判别可靠性，并使其与任务驱动监督形成假设空间上的互补，最终在学习层面转化为目标模型的判别能力。视觉—语言模型凭借大规模图文对比预训练积累了丰富的开放语义判别能力，其预测不依赖源域分布，能够为稀缺标注场景下的跨域迁移提供与任务驱动监督互补的语义判断信号。然而，如何建立视觉—语言模型与源模型在信息驱动采样与双向深度协同层面的严谨理论框架，仍是一个尚未解决的关键问题。
+上一章研究无监督模型迁移，本章进一步讨论引入少量目标域标注后，如何提高模型的迁移性能。
+少监督模型迁移涵盖半监督、少样本与主动等多种设定，其共同约束是目标域监督有限，关键在于使有限监督为目标模型提供尽可能有效的判别信息。
+本文所称信息最大化，侧重于给定标注预算下监督信息的获取与利用：一方面，所获得的标注应有助于覆盖目标域的分布变化和判别边界；另一方面，标注及其他可用先验应在训练中转化为目标模型的判别能力。信息量的增加为降低目标域误差创造条件，但并不直接等同于最终迁移性能的提升。
+% 视觉—语言模型凭借大规模图文对比预训练积累了丰富的开放语义判别能力，其预测不依赖源域分布，能够为稀缺标注场景下的跨域迁移提供与任务驱动监督互补的语义判断信号。然而，如何建立视觉—语言模型与源模型在信息驱动采样与双向深度协同层面的严谨理论框架，仍是一个尚未解决的关键问题。
 
-针对上述挑战，本章围绕稀缺监督条件下的信息最大化问题，沿样本筛选与跨模型协同两个角度协同推进。在样本筛选层面，借助信息驱动的主动采样机制在无标注目标域中挖掘高价值样本，以最小的标注代价换取最大的监督信息增量；在跨模型协同层面，借助视觉—语言模型的开放语义判别能力实现与源模型的双向深度协同，在避免视觉—语言模型丧失泛化能力的同时实现两类监督信号的互补融合。为建立理论指导，本章推导了少监督场景下的协作风险上界，揭示了双假设空间下的样本覆盖、视觉—语言模型的目标域风险与跨模型对齐损失三个关键因素的协同优化目标，为后续模块设计提供可量化的优化目标。实验在闭集与开放集两种设定下均取得当前最优性能，并展示了所提方法在训练效率与额外开销上的工程实用性。
+在这一背景下，本章聚焦标注样本可以主动选择的无源域适应设定。仅依赖源模型选择样本，可能受到其目标域预测偏差的影响；仅增加标注数量，也难以保证有限监督被充分利用。视觉—语言模型通过大规模图文预训练获得了开放词汇语义能力，其判断并非直接由当前源域样本训练得到，可为源模型提供互补视角。然而，两类模型的预测可能存在分歧，互补信息能否有效用于样本选择并转化为目标模型的学习收益，仍需进一步研究。
+
+针对上述挑战，本章首先推导少监督条件下的协作风险上界，从标注样本对目标域的覆盖、视觉—语言监督的可靠性以及跨模型预测差异三个方面，分析影响目标模型风险的关键因素。在此基础上，方法设计沿样本选择与跨模型协同两个环节展开：前者结合源模型与视觉—语言模型的判断，从无标签目标数据中筛选具有监督价值的样本；后者通过视觉—语言模型适配与交替蒸馏，促进互补信息向目标模型的判别能力转化。最后，在闭集与开放集设定下验证方法的有效性，并分析其训练效率与额外开销。
 
 本章工作可归纳为以下三点：
 \begin{enumerate}
@@ -27,7 +31,7 @@
 
 \label{sec:chap3_damf}
 
-在无源主动域适应（Source-Free Active Domain Adaptation, SFADA）设定中，源域模型 $\theta_s$ 在带标签的源域数据集 $\mathcal{S}=\{(x_i,y_i)\}_{i=1}^{n_s}\in(\mathcal{X}^{n_s},\mathcal{Y}_s)$ 上预训练得到。给定无标签目标域数据集 $\mathcal{T}=\{x_i'\}_{i=1}^{n_t}\in\mathcal{X}^{n_t}$（含 $C_t$ 个类别），SFADA 的目标是在标注预算 $B$（$B=|\mathcal{T}_q|=\rho|\mathcal{T}|$，$\rho\in(0,1)$）的约束下，通过主动查询策略 $\pi$ 从 $\mathcal{T}$ 中选取子集 $\mathcal{T}_q$ 进行人工标注，最终使目标模型 $\theta_t$（由 $\theta_s$ 初始化）在目标域上的期望风险最小化。借鉴文献~\cite{wang2023mhpl,chu2022denoised}，本章采用单批次一次性查询策略，即所有标注样本 $\mathcal{T}_q$ 在训练开始前一次性选定。源域数据 $\mathcal{S}$ 在适应阶段不可访问。
+在无源主动域适应（Source-Free Active Domain Adaptation, SFADA）设定中，源域模型 $\theta_s$ 在带标签的源域数据集 $\mathcal{S}=\{(x_i,y_i)\}_{i=1}^{n_s}\in(\mathcal{X}^{n_s},\mathcal{Y}_s)$ 上预训练得到。给定无标签目标域数据集 $\mathcal{T}=\{x_i'\}_{i=1}^{n_t}\in\mathcal{X}^{n_t}$（含 $C_t$ 个类别），SFADA 的目标是在标注预算 $B$（$B=|\mathcal{T}_q|=\rho|\mathcal{T}|$，$\rho\in(0,1)$）的约束下，通过主动查询策略 $\pi$ 从 $\mathcal{T}$ 中选取子集 $\mathcal{T}_q$ 进行人工标注，最终使目标模型 $\theta_t$（由 $\theta_s$ 初始化）在目标域上的期望风险最小化。借鉴文献~\cite{mhMHPLchu2022denoised}，本章采用单批次一次性查询策略，即所有标注样本 $\mathcal{T}_q$ 在训练开始前一次性选定。源域数据 $\mathcal{S}$ 在适应阶段不可访问。
 
 目标模型对类别 $k$ 的预测概率定义为 $p_T^{(k)}(x)=\theta_t^{(k)}(x)$。本章同时考虑两种设定：（1）闭集设定，$\mathcal{Y}_s=\mathcal{Y}_t$，$C_s=C_t$；（2）开放集设定，$\mathcal{Y}_s\subset\mathcal{Y}_t$，需要在识别 $C_s$ 个已知类别的同时拒绝其余 $|\mathcal{Y}_u|=|\mathcal{Y}_t|-|\mathcal{Y}_s|$ 个未知类别（统一标记为 ``unknown''）。
 
@@ -77,20 +81,23 @@ p_V^{(k)}(x) = \theta_v(x; V_k) = \frac{\exp(\mathrm{sim}(\mathbf{I}, \mathbf{w}
 
 \subsection{多模型协作风险上界理论}
 
-基于单模型基于差异的主动域适应（DBALDA）~\cite{mathelin2022discrepancy} 理论框架，本节推导了多模型协同 SFADA 的协作风险上界。
+基于单模型基于差异的主动域适应（DBALDA）~\cite{mathelin2022discrepancy} 理论框架，本节推导了多模型协同 SFADA 的协作风险上界。本节所用符号及其含义见摘要章节后的符号说明表。为便于后文叙述，下文将其中与推导直接相关的约定重述如下：$Q$ 与 $P$ 分别为源域与目标域分布，$\hat{Q}$ 与 $\hat{P}$ 为二者的经验分布，$\widetilde{Q}$为 $\mathcal{T}_q$ 的经验分布，$f_Q$ 与 $f_P$ 分别为源域与目标域的标注函数，$f'_P$为 ViL 模型的标注函数。
 
-设假设空间 $\mathcal{H}$ 由 $k$-Lipschitz 函数组成：$\forall h\in\mathcal{H},\forall x,x'\in\mathcal{X}: d_Y(h(x),h(x'))\leq k\cdot d_X(x,x')$。类似地，ViL 假设空间 $\mathcal{G}$ 由 $k_V$-Lipschitz 函数组成。损失函数 $L:\mathcal{Y}\times\mathcal{Y}\to\mathbb{R}^+$ 对称、$\mu$-Lipschitz、有界（$0\leq L(y,y')\leq M$），且满足三角不等式。ViL 图像编码器 $\phi:\mathcal{X}\to\mathcal{Z}$ 为确定性映射。
+设假设空间 $\mathcal{H}$ 由从$\mathcal X$到$\mathcal Y$的 $k$-Lipschitz 函数组成，
+% ：$\forall h\in\mathcal{H},\forall x,x'\in\mathcal{X}: d_Y(h(x),h(x'))\leq k\cdot d_X(x,x')$。
+ViL 假设空间 $\mathcal{G}$ 由从$\mathcal Z$到$\mathcal Y$的$k_V$-Lipschitz 函数组成。损失函数 $L:\mathcal{Y}\times\mathcal{Y}\to\mathbb{R}^+$ 对称、$\mu$-Lipschitz、有界（$0\leq L(y,y')\leq M$），且满足三角不等式。ViL 图像编码器 $\phi:\mathcal{X}\to\mathcal{Z}$ 为确定性映射。定义$\mathcal L_D(h,h')=\text{E}_{x\sim D}[L(h(x),h'(x))]$是对$\mathcal X$上的任意分布$D$在两个假设$h,h'\in \mathcal H$上的平均损失或误差。
 
 引理 3.1（UDA设定下目标风险上界~\cite{mathelin2022discrepancy}）。给定标注集合 $\mathcal{D}_l=\mathcal{S}\cup\mathcal{T}_q$，定义 $\mathcal{H}$ 在 $\mathcal{S}\cup\mathcal{T}$ 上的理想最大误差：
 \begin{equation}
 \eta_{\mathcal{H}} = \min_{h\in\mathcal{H}}\max_{x\in\mathcal{S}\cup\mathcal{T}}\big[L(h(x), f_Q(x)) + L(h(x), f_P(x))\big].
 \label{eq:eta_H}
 \end{equation}
-则对任意 $\epsilon\geq\eta_{\mathcal{H}}$，$h\in\mathcal{H}_\epsilon$ 及 $\delta>0$，以至少 $1-\delta$ 的概率：
+则对任意 $\epsilon\geq\eta_{\mathcal{H}}$，$h\in\mathcal{H}_\epsilon$ ($\mathcal H_{\epsilon}=\{h\in\mathcal H | L(h(x),f_{Q}(x))\le\epsilon, \forall x\in \mathcal D_l \}$) 及 $\delta>0$，以至少 $1-\delta$ 的概率：
 \begin{equation}
-L_P(h,f_P) \leq L_{\hat{Q}}(h,f_Q) + \underbrace{2k\mu\frac{1}{n_t}\sum_{x'\in\mathcal{T}}d_X(x',\mathcal{D}_l)}_{\text{覆盖项}} + (2\epsilon+\eta_{\mathcal{H}}) + 2\mu\mathfrak{R}_{n_t}(\mathcal{H}) + \sqrt{\frac{M^2\log(1/\delta)}{2n_t}}.
+\mathcal L_P(h,f_P) \leq \mathcal L_{\hat{Q}}(h,f_Q) + \underbrace{2k\mu\frac{1}{n_t}\sum_{x'\in\mathcal{T}}d_X(x',\mathcal{D}_l)}_{\text{覆盖项}} + (2\epsilon+\eta_{\mathcal{H}}) + 2\mu\mathfrak{R}_{n_t}(\mathcal{H}) + \sqrt{\frac{M^2\log(1/\delta)}{2n_t}}.
 \label{eq:uda_bound}
 \end{equation}
+其中$d_X(x',\mathcal{D}_l)=\min_{x\in\mathcal D_l} d(x',x)$并且$d(x',x)$是$x$到$x'$的距离。
 
 引理 3.2（SFDA设定下目标风险上界）。由于源域数据 $\mathcal{S}$ 不可访问，将式 \eqref{eq:uda_bound} 中的标注集合 $\mathcal{D}_l$ 替换为 $\mathcal{T}_q$，并将理想最大误差限制在目标域 $\mathcal{T}$ 上：
 \begin{equation}
@@ -98,7 +105,7 @@ L_P(h,f_P) \leq L_{\hat{Q}}(h,f_Q) + \underbrace{2k\mu\frac{1}{n_t}\sum_{x'\in\m
 \end{equation}
 则以至少 $1-\delta$ 的概率，对任意 $h\in\mathcal{H}'_{\epsilon}$ 及 $\epsilon'\geq\eta'_{\mathcal{H}}$：
 \begin{equation}
-L_P(h,f_P) \leq L_{\tilde{Q}}(h,f_Q) + 2k\mu\frac{1}{n_t}\sum_{x'\in\mathcal{T}}d_X(x',\mathcal{T}_q) + (2\epsilon'+\eta'_{\mathcal{H}}) + 2\mu\mathfrak{R}_{n_t}(\mathcal{H}) + \sqrt{\frac{M^2\log(1/\delta)}{2n_t}},
+\mathcal L_P(h,f_P) \leq \mathcal L_{\tilde{Q}}(h,f_Q) + 2k\mu\frac{1}{n_t}\sum_{x'\in\mathcal{T}}d_X(x',\mathcal{T}_q) + (2\epsilon'+\eta'_{\mathcal{H}}) + 2\mu\mathfrak{R}_{n_t}(\mathcal{H}) + \sqrt{\frac{M^2\log(1/\delta)}{2n_t}},
 \label{eq:sfda_bound}
 \end{equation}
 
@@ -115,7 +122,7 @@ L_P(h,f_P) \leq L_{\tilde{Q}}(h,f_Q) + 2k\mu\frac{1}{n_t}\sum_{x'\in\mathcal{T}}
 
 则以至少 $1-\delta$ 的概率：
 \begin{align}
-L_P(h,f_P) \leq {} & L_{\tilde{Q}}(f_P,f'_P)
+\mathcal L_P(h,f_P) \leq {} & \mathcal L_{\tilde{Q}}(f_P,f'_P)
  + \underbrace{\mu\frac{1}{n_t}\sum_{x'\in\mathcal{T}}\big[kd_X(x',\mathcal{T}_q) + k_Vd_Z(\phi(x'),\mathcal{T}_q)\big]}_{\text{覆盖项}} \notag\\
 & + \eta_{\mathcal{G}} + 2\mu\big[\mathfrak{R}_{n_t}(\mathcal{H}) + \mathfrak{R}_{n_t}(\mathcal{G}\circ\phi)\big]
  + 2\sqrt{\frac{M^2\log(3/\delta)}{2n_t}}.
@@ -186,7 +193,7 @@ DAMF 的总体框架如图~\ref{fig:damf_framework}所示。基于定理 3.4 揭
 
 (1)源模型假设空间下的MH点集
 
-MH 点集~\cite{wang2023mhpl}通过邻居环境不确定性度量样本的边界性，其核心思想与引理3.2的优化目标高度契合。给定目标样本$x$，其邻居环境不确定性定义为$\mathrm{NEU}(x)=\mathrm{NP}(x)\cdot\mathrm{NA}(x)$，其中，在$x$的$q$近邻集合$\{N_1,\cdots,N_q\}$中统计各类别占比$p_1,\cdots,p_{C_t}$，则$\mathrm{NP}(x)=-\sum_{k=1}^{C_t}p_k\log p_k$，刻画邻居标签的一致程度；$\mathrm{NA}(x)=\frac{1}{q}\sum_{i=1}^{q}s_{|N_i}$，其中$s_{|N_i}$表示$x$与其近邻的特征相似度，衡量邻居的几何紧凑程度。
+MH 点集~\cite{MHPL}通过邻居环境不确定性度量样本的边界性，其核心思想与引理3.2的优化目标高度契合。给定目标样本$x$，其邻居环境不确定性定义为$\mathrm{NEU}(x)=\mathrm{NP}(x)\cdot\mathrm{NA}(x)$，其中，在$x$的$q$近邻集合$\{N_1,\cdots,N_q\}$中统计各类别占比$p_1,\cdots,p_{C_t}$，则$\mathrm{NP}(x)=-\sum_{k=1}^{C_t}p_k\log p_k$，刻画邻居标签的一致程度；$\mathrm{NA}(x)=\frac{1}{q}\sum_{i=1}^{q}s_{|N_i}$，其中$s_{|N_i}$表示$x$与其近邻的特征相似度，衡量邻居的几何紧凑程度。
 
 MH 点集从两方面契合引理 3.2 的目标风险优化目标：
 
@@ -333,13 +340,13 @@ $\theta_v\leftarrow\theta_t$蒸馏： 目标模型的分类输出更具判别性
 
 本节在闭集与开放集两种域适应设定下与现有方法进行系统对比。
 
-闭集设定下的对比方法涵盖以下五类：（1）仅源域模型（Source-only）与基于ViT-B/32骨干的零样本CLIP方法（Zero-Shot CLIP with ViT-B/32 backbone, ZS-C-B32）；（2）无监督域适应（Unsupervised Domain Adaptation, UDA）方法；（3）无源域适应（Source-Free Domain Adaptation, SFDA）方法；（4）主动域适应（Active Domain Adaptation, ADA）方法；（5）无源主动域适应（Source-Free Active Domain Adaptation, SFADA）方法。为保证对比公平，本章基于官方代码复现DIFO-C-B32（与本文采用相同的源模型），并通过引入MH点（MHPL~\cite{wang2023mhpl}中的多假设样本）将其扩展至SFADA设定，记为MHPL+DIFO-C-B32。
+闭集设定下的对比方法涵盖以下五类：（1）仅源域模型（Source-only）与基于ViT-B/32骨干的零样本CLIP方法（Zero-Shot CLIP with ViT-B/32 backbone, ZS-C-B32）；（2）无监督域适应（Unsupervised Domain Adaptation, UDA）方法；（3）无源域适应（Source-Free Domain Adaptation, SFDA）方法；（4）主动域适应（Active Domain Adaptation, ADA）方法；（5）无源主动域适应（Source-Free Active Domain Adaptation, SFADA）方法。为保证对比公平，本章基于官方代码复现DIFO-C-B32（与本文采用相同的源模型），并通过引入MH点（MHPL~\cite{MHPL}中的多假设样本）将其扩展至SFADA设定，记为MHPL+DIFO-C-B32。
 
 开放集设定下的对比方法包括以下四类：（1）仅源域模型与ZS-C-B32；（2）开放集无源域适应（Open-Set Source-Free Domain Adaptation, OSSFDA）方法；（3）开放集域适应（Open-Set Domain Adaptation, OSDA）方法；（4）开放集无源主动域适应（Open-Set Source-Free Active Domain Adaptation, OSSFADA）方法。其中，MHPL被扩展为开放集版本MHPL-O：采用2类k-means聚类将目标样本划分为已知与未知两簇，将高熵簇识别为未知类别，并将主动采样限制在已知类别簇内进行。
 
 \subsection{实验结果对比}
 
-表~\ref{tab:closed_oh_visda}给出了在Office-Home与VisDA-C数据集上的闭集实验结果。DAMF在所有任务上均显著优于现有SFADA方法，相较于最优基线BIAS~\cite{wang2024bias}在Office-Home上提升4.5\%，在VisDA-C上提升1.5\%。尤为重要的是，DAMF甚至超越了依赖源域数据访问的UDA和ADA方法，验证了多模态融合在低资源SFADA场景下的独特价值。
+表~\ref{tab:closed_oh_visda}给出了在Office-Home与VisDA-C数据集上的闭集实验结果。DAMF在所有任务上均显著优于现有SFADA方法，相较于最优基线BIAS~\cite{wang2024bias}在Office-Home上提升4.5\%，较于基线MHPL在VisDA-C上提升1.3\%。尤为重要的是，DAMF甚至超越了依赖源域数据访问的UDA和ADA方法，验证了多模态融合在低资源SFADA场景下的独特价值。
 
 \begin{table}[!htbp]
     \bicaption[tab:closed_oh_visda]{}{闭集域适应在Office-Home与VisDA-C数据集上的准确率对比}{Table}{Closed-set accuracy on Office-Home and VisDA-C under 5\% budget}
@@ -370,8 +377,8 @@ $\theta_v\leftarrow\theta_t$蒸馏： 目标模型的分类输出更具判别性
     & Entropy~\cite{wang2014new} & $\times$ & 65.0 & 84.0 & 85.9 & 71.8 & 83.8 & 82.6 & 70.7 & 63.8 & 85.1 & 77.8 & 64.1 & 88.1 & 76.9 & 86.7 \\
     & ELPT~\cite{li2022source} & $\times$ & 65.3 & 84.1 & 84.9 & 72.9 & 84.4 & 82.8 & 69.8 & 63.3 & 86.1 & 76.2 & 65.6 & 89.1 & 77.0 & 89.2 \\
     & MHPL+DIFO-C-B32 & $\checkmark$ & 65.0 & 83.7 & 83.1 & 75.0 & 84.3 & 83.6 & 75.4 & 66.3 & 84.5 & 76.4 & 66.2 & 84.6 & 77.4 & 90.5 \\
-    & SQAdapt~\cite{li2023source} & $\times$ & 65.2 & 85.4 & 85.9 & 72.1 & 84.4 & 84.2 & 72.2 & 64.8 & 85.9 & 77.5 & 65.6 & 89.9 & 77.8 & -- \\
-    & MHPL~\cite{wang2023mhpl} & $\times$ & 69.0 & 85.7 & 86.4 & 72.6 & 87.4 & 84.2 & 73.3 & 67.4 & 86.4 & 80.1 & 69.6 & 89.8 & 79.3 & 91.3 \\
+    & SQAdapt~\cite{SQAdapt} & $\times$ & 65.2 & 85.4 & 85.9 & 72.1 & 84.4 & 84.2 & 72.2 & 64.8 & 85.9 & 77.5 & 65.6 & 89.9 & 77.8 & -- \\
+    & MHPL~\cite{MHPL} & $\times$ & 69.0 & 85.7 & 86.4 & 72.6 & 87.4 & 84.2 & 73.3 & 67.4 & 86.4 & 80.1 & 69.6 & 89.8 & 79.3 & 91.3 \\
     & MHPL+BIAS~\cite{wang2024bias} & $\times$ & 70.3 & 88.0 & 86.9 & 74.1 & 88.5 & 84.9 & 73.1 & 69.1 & 87.2 & 80.4 & 70.7 & 90.7 & 80.3 & 91.1 \\
     % \midrule
     &\textbf{DAMF}  & $\checkmark$ & \textbf{76.3} & \textbf{91.7} & \textbf{90.2} & \textbf{79.6} & \textbf{92.5} & \textbf{90.1} & \textbf{79.9} & \textbf{76.1} & \textbf{90.1} & \textbf{81.2} & \textbf{76.5} & \textbf{93.1} & \textbf{84.8} & \textbf{92.6} \\
@@ -601,7 +608,7 @@ $\theta_v\leftarrow\theta_t$蒸馏： 目标模型的分类输出更具判别性
 \end{figure}
 
 
-图~\ref{fig:alpha_analysis}包含三组实验，子图（a）对比了DAMF在不同标注预算下的性能表现。DAMF在$\rho\in\{1\%,2\%,5\%,10\%\}$各档预算下均高于基线方法MHPL~\cite{wang2023mhpl}与随机采样基线（Random+DAMF），验证了DFSelector在不同标注预算下的有效性。当标注预算极低时（$\rho=1\%$），DAMF相对MHPL仍保持正向差距，说明其对低资源场景具有一定的适应性。
+图~\ref{fig:alpha_analysis}包含三组实验，子图（a）对比了DAMF在不同标注预算下的性能表现。DAMF在$\rho\in\{1\%,2\%,5\%,10\%\}$各档预算下均高于基线方法MHPL~\cite{MHPL}与随机采样基线（Random+DAMF），验证了DFSelector在不同标注预算下的有效性。当标注预算极低时（$\rho=1\%$），DAMF相对MHPL仍保持正向差距，说明其对低资源场景具有一定的适应性。
 子图（b）给出$\mathcal{T}_{\text{CO}}$与$\mathcal{T}_{\text{MH}}$加权比例$\alpha$对性能的影响。性能在$\alpha=0.4$处达到峰值，与主实验所报告的性能水平一致；越过该最优点后性能下降并最终趋于平台。该结果印证了$\mathcal{T}_{\text{CO}}$与$\mathcal{T}_{\text{MH}}$两类样本贡献之间的权衡关系：$\alpha$过大时标注集偏向$\mathcal{Z}$空间的几何覆盖而缺乏$\mathcal{X}$空间的边界信息，过小则偏向边界信息捕获而忽略ViL模型的适配需求，因此中间取值构成最优配置。
 子图（c）分析目标样本选择大小$N$的影响，即式\eqref{eq:topX}所涉$\mathcal{X}_{\text{top}}$集合中每类保留的高置信样本数。当$N$从4增至32时性能先升后降，在$N=16$处取得峰值。过小的$N$将蒸馏目标限制在极少数高置信样本上，削弱了知识传递信号；过大的$N$则引入噪声预测，破坏ViL模型的对齐质量。据此本文将$N=16$设为全部实验的默认取值。
 
@@ -673,7 +680,7 @@ $\theta_v\leftarrow\theta_t$蒸馏： 目标模型的分类输出更具判别性
 
 \begin{figure}[!htbp]
     \centering
-    \includegraphics[width=0.7\linewidth]{figures/viscase_dam.png}
+    \includegraphics[width=0.65\linewidth]{figures/viscase_dam.png}
     \bicaption[fig:viscase_dam]{}{DAMF模型迁移前后在目标域图像上的 Grad-CAM 可视化}{Fig.}{Grad-CAM visualizations on target-domain images}
 \end{figure}
 

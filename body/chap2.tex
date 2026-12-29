@@ -182,7 +182,7 @@ h(t) = \overline{A} h(t-1) + \overline{B} x(t), \quad y(t) = C h(t) + D x(t).
 \label{eq:ssm_disc}
 \end{equation}
 
-在视觉任务中，VMamba~\cite{liu2024vmamba} 将 Mamba 的序列建模扩展至二维图像，通过四向 2D 选择性扫描（沿行、列及对角线方向）捕获 patch 间的空间依赖关系。
+在视觉任务中，VMamba~\cite{vmamba} 将 Mamba 的序列建模扩展至二维图像，通过四向 2D 选择性扫描（沿行、列及对角线方向）捕获 patch 间的空间依赖关系。
 这一性质使扫描过程承担了两项在视觉跨域场景中具有直接意义的功能。其一是长程依赖的线性聚合能力，状态 $h(t)$ 在时间维度上累积了此前全部位置的输入，因此相隔任意距离的两个 patch 之间仍存在直接的信息通路，这在 CNN 的固定局部感受野下并不存在；跨域偏移主要改变局部纹理统计而不改变图像的全局构成，长程依赖因此成为少数可跨域保持稳定的结构线索。其二是输入依赖的选择性，扫描状态可以依据当前输入的内容决定保留或跳过，从而抑制与判别无关的位置对状态演化的贡献。
 % 据此，选择性扫描对跨域特征建模的作用可以解决“在何处聚合”与“聚合什么”两个可分离的问题。
 
@@ -412,7 +412,8 @@ SfMamba 在状态空间骨干上评估：采用 VMamba-T（Tiny）与 VMamba-S�
 
 在 VisDA-C 大规模合成（S）→真实（R）跨域设定下，表~\ref{tab:main_oh_visda}中展示，SfMamba-S 达到 89.3\%，较此前最优 ViT 基 SFDA 方法 C-SFTrans 高 1.0 个百分点，并高于依赖源域数据的 CDTrans-B；轻量版本 SfMamba-T 以 39.0M 参数取得 88.5\%，与 DATMamba性能相当，且高于 CNN 基线 SHOT与 ViT 基线 SHOT-B。尤为关键的是，源域仅含 Ch-VSS 通道增强的 Source-S 基线在 VisDA-C 上仅取得 65.6\%，而完整 SfMamba 在此基础上提升 23.7 个百分点 至 89.3\%，验证了 SCS 对极端域迁移下序列层捷径学习的有效抑制。
 
-如~\ref{tab:main_oh_visda}的 VisDA-C 列所示，判别层去噪方法 UPA~\cite{UPA} 在 VisDA-C 数据集上取得 88.7\% 的平均分类精度，显著超越 SHOT 基线方法，提升幅度达 5.8 个百分点，说明邻居一致性驱动的 APS 在过滤伪标签噪声方面具有明显效果。与此前最先进的 SFDA 方法 D-MCD 相比，UPA 仍高出 1.2 个百分点；而完整 SfMamba 在此基础上进一步提升至 89.3\%，验证了判别层去噪与骨干级序列增强叠加后的额外收益。
+如~\ref{tab:main_oh_visda}的 VisDA-C 列所示，判别层去噪方法 UPA~\cite{UPA} 在 VisDA-C 数据集上取得 88.7\% 的平均分类精度，显著超越 SHOT 基线方法，提升幅度达 5.8 个百分点，说明邻居一致性驱动的 APS 在过滤伪标签噪声方面具有明显效果。
+与此前同期最先进的 SFDA 方法 D-MCD 相比，UPA 仍高出 1.2 个百分点；而完整 SfMamba 在此基础上进一步提升至 89.3\%，验证了判别层去噪与骨干级序列增强叠加后的额外收益。
 
 \noindent\textbf{Office}
 
@@ -614,7 +615,7 @@ SfMamba 在状态空间骨干上评估：采用 VMamba-T（Tiny）与 VMamba-S�
 表~\ref{table:ablation_iter}则分析了 APS 中迭代式不确定性估计的收敛轮次。实验表明，引入第二轮迭代后 VisDA-C 与 Office 数据集分别提升 1.5 与 0.4 个百分点；第三轮迭代则无进一步提升甚至略有下降。这说明两轮迭代足以让邻居投票结果收敛，过多的迭代反而可能引入累积误差。
 
 
-UPA 对四个核心超参数：置信样本筛选比例 $\gamma_{\text{sel}}$、对比温度 $\tau$、K 近邻数 $K$ 与损失权重 $\beta_{\text{CE}}$，在 $\pm 20\%$ 扰动范围内均保持稳定（如图~\ref{fig:param}）。具体而言：$\gamma_{\text{sel}}$ 在 0.5–0.9 范围内变化时，UPA 在 VisDA-C 与 Office 数据集上的精度波动不超过 1 个百分点，展现出良好的工程鲁棒性。$\tau$ 与 $K$ 的敏感性分析同样表明存在一个较宽的舒适区间，便于实际部署时调参。尽管 VisDA-C 数据集因域偏移更严重而对 $\gamma_{\text{sel}}$ 的选择更为敏感，UPA 在该数据集的默认参数设置下仍高于所有对比方法。
+UPA 对三个核心超参数：置信样本筛选比例 $\gamma_{\text{sel}}$、对比温度 $\tau$与K 近邻数 $K$，在 $\pm 20\%$ 扰动范围内均保持稳定（如图~\ref{fig:param}）。具体而言：$\gamma_{\text{sel}}$ 在 0.5–0.9 范围内变化时，UPA 在 VisDA-C 与 Office 数据集上的精度波动不超过 1 个百分点，展现出良好的工程鲁棒性。$\tau$ 与 $K$ 的敏感性分析同样表明存在一个较宽的舒适区间，便于实际部署时调参。尽管 VisDA-C 数据集因域偏移更严重而对 $\gamma_{\text{sel}}$ 的选择更为敏感，UPA 在该数据集的默认参数设置下仍高于所有对比方法。
 
 \begin{figure*}[!htbp]
   \centering
@@ -667,7 +668,7 @@ Grad-CAM 可视化（图~\ref{fig:sfmamba_gradcam}）进一步揭示了 Ch-VSS �
 
 \begin{figure}[!htbp]
     \centering
-    \includegraphics[width=0.9\linewidth]{figures/sfmamba/abl_cam.png}
+    \includegraphics[width=0.8\linewidth]{figures/sfmamba/abl_cam.png}
     \bicaption[fig:sfmamba_gradcam]{}{ 在Real 域上模块的消融GradCAM 对比}{Fig.}{GradCAM visualization comparison of modules on the Real domain of VisDA-C}
 \end{figure}
 
